@@ -284,8 +284,9 @@ const TRAIN = { get first() { return plan().length ? 15 : 25; }, last: 10 }; // 
 const now = () => {
   const t = today(), c = plan()[0], n = doneToday().length, w = waiting().length, answered = Math.max(0, ...Object.values(S.cards).map(x => x.u || 0));
   const late = new Date().getHours() > 20 && Date.now() - answered > 27e5; // back in the evening after a pause of 45 minutes: the last train comes first
-  const st = { s: c?.name, p: c?.topic, b: c && doneN(c.id) ? 'Continue' : 'Start', f: () => play(c.id), n: `Next: ${c?.topic}`, go: () => go(c.id) };
-  if (w && !S.first[t]) return { sup: 'Próxima salida', s: 'Primer tren', p: `First train: ${many(Math.min(TRAIN.first, w), 'question')} from the days before`, b: 'Start', f: first, n: 'Take the first train' };
+  const st = { s: c?.name, p: c?.topic, b: !c || !doneN(c.id) ? 'Start' : todo(c.id)[0] === 'lecture' ? 'Go to the lecture' : 'Continue', f: () => play(c.id), n: `Next: ${c?.topic}`, go: () => go(c.id) };
+  const heard = Object.keys(S.best).some(k => k.endsWith('.lecture')); // the first lecture comes before the review, also with progress from a version without lectures
+  if (w && !S.first[t] && (heard || !c)) return { sup: 'Próxima salida', s: 'Primer tren', p: `First train: ${many(Math.min(TRAIN.first, w), 'question')} from the days before`, b: 'Start', f: first, n: 'Take the first train' };
   if (c && n < S.prefs.pace && !(late && n && !S.last[t])) return st;
   if (!c && !(S.final?.p >= 80)) return { s: 'Madrid', p: S.final ? `Final test. Your best score is ${S.final.p}%, and you need 80%` : 'Final test: 40 new questions', b: 'Start the final test', f: () => test('final'), n: 'Go to the final test' };
   if (!S.last[t] && (n || !c)) return { sup: 'Próxima salida', s: 'Último tren', p: `Last train: ${TRAIN.last} questions${n ? ' about today' : ''}`, b: 'Start', f: last, n: 'Take the last train' };
