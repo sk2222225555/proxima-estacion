@@ -2,6 +2,8 @@
 
 A Spanish course that is a game. Twenty metro stations are twenty micro lessons, with one topic each: from the first words to the preterite, the imperfect and your plans. It works without internet.
 
+Each station starts with a lecture. A professor at a board explains how the grammar works, and why. Then you try it with people, and then the quiz comes.
+
 ## Put the app on your iPhone
 
 1. Open <https://sk2222225555.github.io/proxima-estacion/> in Safari.

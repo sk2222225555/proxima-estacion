@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Próxima estación",
   "short_name": "Próxima",
-  "description": "A Spanish course that is a game: 20 metro stations, 20 micro lessons. It works without internet.",
+  "description": "A Spanish course that is a game: 20 metro stations, each with a lecture, practice and a quiz. It works without internet.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

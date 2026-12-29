@@ -715,6 +715,1039 @@ for (const c of COURSE) {
   c.listen = c.listen.map(([say, q, a, o]) => ({ say, q, a, o }));
 }
 
+/* The lessons. Each lesson is a list of screens, in this order:
+   scene: two people talk. class: the lecture of the professor. Then you try it:
+   parts: take a sentence apart. dial: change one thing and look. ask: a person asks. sum: say the reasons.
+   People: T = the professor, A = you, V = Emma from your class, L = Lucía, P = Pablo, W = the waiter, C = Carmen.
+   *x* marks Spanish in English text, and the important letters in Spanish text. _x_ is a strong English word. ~x~ is a hidden word on the board. */
+const HOURS = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
+const SETS = [['A'], ['P'], ['V'], ['A', 'P'], ['P', 'L'], ['V', 'W']]; // the people for I, you, she, we, you all, they
+const en6 = (i, base, s = base, set) => (i === 2 ? set?.[0] === 'W' ? 'he ' : 'she ' : ['I ', 'you ', '', 'we ', 'you all ', 'they '][i]) + (i === 2 ? s : base);
+const Up = t => t.replace(/[a-záéíóúñ]/i, c => c.toUpperCase());
+const red = (form, root) => form.startsWith(root) ? root + '*' + form.slice(root.length) + '*' : '*' + form + '*'; // the ending in color
+const WHY = {
+  hola: [
+    { scene: [['T', '¡Buenos días! Me llamo Elena.', 'Good morning! My name is Elena.', 'yes'], ['A', 'Hola. Me llamo Alex.', 'Hello. My name is Alex.'], ['T', 'Mucho gusto, Alex.', 'Nice to meet you, Alex.', 'yes'], ['A', '', 'Why *buenos días*, but *buenas tardes*? And why *me llamo*?', 'ask']] },
+    { class: [
+      ['T!', 'Welcome to class! You can call me *profe*. We start with the first words of each day. Look at the sun. In the morning we say *buenos días*.', [['sky', 0], 'Buenos días. | Good morning.']],
+      ['T', 'Now, one word at a time. *Buenos* is "good". *Días* is "days". So we really say "good days".', ['*Buenos días.*', 'buenos → good', 'días → days']],
+      ['V?', 'Good days? Why so many days? It is only one morning.'],
+      ['T!', 'Good question! It is an old wish. People said: "God give you good days". Today we say only the start of it. But the wish is still for many good days.', ['Buenos días ~os dé Dios~. | God give you good days.']],
+      ['T', 'Now it is the afternoon. We say *buenas tardes*. Look at the first word. It changed: *buenos, buenas*.', [['sky', 1], 'Buen*as* tardes. | Good afternoon.']],
+      ['A?', 'Why does it change? The idea is the same: good.'],
+      ['T', 'Because each Spanish noun has a gender. It is a type of word, not a man or a woman. *Día* is masculine. *Tarde* and *noche* are feminine. The word for "good" must copy its noun.', ['el día → buen*os* días', 'la tarde → buen*as* tardes', 'la noche → buen*as* noches']],
+      ['T?', 'Try it. *Suerte* means "luck", and it is feminine: *la suerte*. How do you wish a friend good luck?', undefined, [
+        ['*¡Buena suerte!*', 'Yes! *Suerte* is feminine, so "good" copies it: *buena*. You made that sentence alone.'],
+        ['*¡Bueno suerte!*', 'Look at the noun: *la suerte*. It is feminine. Does "good" copy it?']], ['+', 'la suerte → buen*a* suerte']],
+      ['T', 'Next, your name. *Me llamo Alex.* The verb *llamar* is "to call". So you really say: "I call myself Alex".', ['Me llam*o* Alex. | I call myself Alex.', 'me → myself', 'llam*o* → I call']],
+      ['V?', 'And where is the word "I"?'],
+      ['T!', 'It hides in the last letter! The *-o* of *llamo* says "I". The *-as* of *llamas* says "you". So Spanish does not need a word for "I". The ending does the work.', ['me llam*o* → I', 'te llam*as* → you', 'se llam*a* → he, she']],
+      ['T?', 'You meet a new person. You want to know the name. What do you ask?', undefined, [
+        ['*¿Cómo te llamas?*', 'Correct. "How do you call yourself?" *Te* and *-as* are two signs for the same person: you.'],
+        ['*¿Cómo me llamo?*', 'That asks "What is _my_ name?" The other person will look at you strangely!']]],
+      ['T', 'Last, two small answers. *De nada* means "of nothing": your thanks are for nothing big. And *hasta luego* means "until later": we stop now, until the next time.', ['de nada → of nothing', 'hasta luego → until later']],
+      ['T!', 'Write this down. "Good" copies its noun. And the end of the verb shows the person. Now it is your turn.', ['# Write this down', 'día → buen*os* días', 'tarde, noche → buen*as*', 'I → me llam*o*', 'you → te llam*as*']]
+    ] },
+    { dial: [['It is', ['morning', 'afternoon', 'night']]], at: [0],
+      show: a => [['Buen*os* días.', 'Buen*as* tardes.', 'Buen*as* noches.'][a], ['Good morning.', 'Good afternoon.', 'Good evening. Good night.'][a], ['sky', a]],
+      goals: [
+        ['It is three in the afternoon. Say hello.', [1], '*Tarde* is feminine, so "good" copies it: *buenas*.', 'Watch the last letters of "good".'],
+        ['Now it is eleven at night.', [2], '*Noche* is feminine too: *buenas*. This is a hello and also a goodbye.', 'Does *buenas* change now?'],
+        ['The next day, at nine. You see Carmen.', [0], '*Día* ends in *-a*, but it is masculine. So: *buenos días*.', 'Go back to the sun.']
+      ] },
+    { ask: 'It is ten at night. You meet me on the street. What do you say?', who: 'L', o: [
+      ['*¡Buenas noches!*', 'In English, "good night" is only a goodbye. In Spanish, it is also a hello.', '¡Buenas noches!'],
+      ['*¡Buenos noches!*', '*Noche* is feminine. "Good" must copy it: *buenas*.'],
+      ['*¡Buenas tardes!*', 'That is good until it is dark. Now it is night.']] },
+    { dial: [['Who?', ['I', 'you', 'she']]], at: [1],
+      show: a => [['*Me* llam*o* Alex.', '¿Cómo *te* llam*as*?', '*Se* llam*a* Lucía.'][a], ['My name is Alex.', 'What is your name?', 'Her name is Lucía.'][a], ['people', [['A', 'P', 'L'][a], 'yes']]],
+      goals: [
+        ['Say your own name.', [0], 'Two signs for "I": *me* at the start, and *-o* at the end. They always go together.', 'Look for two red signs.'],
+        ['Now tell me the name of your roommate.', [2], 'Two signs for "she": *se* and *-a*. You call yourself, and she calls herself.', 'Which two signs change?']
+      ] },
+    { ask: 'Thank you for the coffee! *¡Gracias!*', who: 'P', o: [
+      ['*De nada.*', '"Of nothing". It was no problem for you.', 'De nada.'],
+      ['*Por favor.*', 'That is "please". You say it when you want something.'],
+      ['*Vale, adiós.*', 'That is "OK, goodbye". Pablo only said "thank you"!']] },
+    { sum: [
+      ['Why *buenos días*, but *buenas noches*?', '*Día* is masculine, and *noche* is feminine. "Good" copies the noun.'],
+      ['Why "days", and not "day"?', 'It is an old wish: many good days for you.'],
+      ['Where is the "I" in *me llamo*?', 'In the *-o*. The end of the verb shows the person.'],
+      ['What does *hasta luego* really say?', '"Until later". *Hasta* is "until".']] }
+  ],
+
+  nums: [
+    { scene: [['L', '¿Qué hora es?', 'What time is it?', 'ask'], ['A', 'Es la una.', 'It is one o’clock.'], ['L', '¡No! Son las dos y media.', 'No! It is half past two.', 'wow'], ['A', '', 'First *es la*, then *son las*? And why *media*?', 'ask']] },
+    { class: [
+      ['T', 'Good morning, class. Today we learn to tell the time. Look at the clock. It is eight o’clock. We say *son las ocho*.', [['clock', 8, 0], 'Son las ocho. | It is eight o’clock.']],
+      ['T', 'Now, one word at a time. *Son* means "they are". *Las* means "the". *Ocho* is "eight". So we really say "they are the eight".', ['*Son las ocho.*', 'son → they are', 'las → the', 'ocho → eight']],
+      ['V?', 'They are the eight? The eight what?'],
+      ['T!', 'Very good question. The eight hours! The word *horas* is hidden. We do not say it, but it controls the full sentence.', ['Son las ocho ~horas~. | They are the eight hours.']],
+      ['T', 'Look. Eight hours are many, so the verb is *son*. And *hora* is a feminine word. So "the" is *las*, and not *los*.', ['+', 'many → *son*', 'many, feminine → *las*']],
+      ['T?', 'Now think. At one o’clock, there is only one hour. What do we say?', undefined, [
+        ['*Es la una.*', 'Correct. One hour is one thing. So all the words change to one: *es la una*.'],
+        ['*Son las una.*', 'Not quite. *Son* means "they are". Is one hour a "they"?']], [['clock', 1, 0], '*Es la* una ~hora~. | It is the one hour.']],
+      ['T', 'Now the minutes. Spanish adds them with *y*, "and". Half past eight is "eight and a half": *las ocho y media*.', [['clock', 8, 30], 'Son las ocho *y media*. | eight and a half']],
+      ['A?', 'But why *media*? Why not *medio*?'],
+      ['T', 'Because *media* describes the hidden word. It is half of an *hora*. *Hora* is feminine, so the word that describes it is feminine too.', ['media ~hora~ | half of an hour', 'hor*a* → medi*a*']],
+      ['V?', 'Then why is a quarter *cuarto*, with an *o*?'],
+      ['T', '*Cuarto* does not describe a word. It is a noun: *un cuarto*, a quarter. It is a thing, like a quarter of a pizza. A noun has its own gender, and it never copies.', ['Son las ocho *y cuarto*. | eight and a quarter', 'media → describes, so it copies', 'cuarto → a noun, so it stays']],
+      ['T?', 'One more. The clock shows 2:45. Spanish looks at the next hour, three. Then it takes a quarter away. What do we say?', [['clock', 2, 45]], [
+        ['*Son las tres menos cuarto.*', 'Yes! Three hours minus a quarter. *Menos* means "minus".'],
+        ['*Son las dos y cuarto.*', 'That is 2:15: two and a quarter. We need a quarter _before_ three.']], ['+', 'Son las tres *menos cuarto*. | three minus a quarter']],
+      ['T!', 'Write this down. The word *horas* is hidden. *Media* copies it. *Cuarto* never changes. Now it is your turn.', ['# Write this down', '1 hour → *es la*', '2 or more → *son las*', 'half → *media*', 'a quarter → *cuarto*']]
+    ] },
+    { dial: [['Hour', ['1', '2', '8']], ['Minutes', ['0', '+ 15', '+ 30', '− 15']]], at: [2, 0],
+      show: (a, b) => { const h = [1, 2, 8][a], n = ['one', 'two', 'eight'][a]; return [`${h === 1 ? '*Es la*' : '*Son las*'} ${HOURS[h]}${['', ' y *cuarto*', ' y *media*', ' *menos cuarto*'][b]}.`, `It is ${[`${n} o’clock`, `quarter past ${n}`, `half past ${n}`, `quarter to ${n}`][b]}.`, ['clock', b === 3 ? h - 1 : h, [0, 15, 30, 45][b]]]; },
+      goals: [
+        ['Set the clock to one o’clock.', [0, 0], 'One hour is only one. So all the words change to one: *es la una*.', 'What happens to *son las*?'],
+        ['Now make it half past one.', [0, 2], '*Media* is half of an *hora*. *Hora* is feminine, so *media* ends in *-a*.', 'Watch the last letter.'],
+        ['Change it to a quarter past one.', [0, 1], '*Cuarto* is a noun, a quarter. It does not copy *hora*.', 'Does it end in *-a* now?'],
+        ['Make it a quarter to two.', [1, 3], '*Menos* is "minus". Two hours minus a quarter. So the clock shows 1:45.', 'Think: two, minus a quarter.']
+      ] },
+    { ask: 'My watch shows 1:15. How do I say it?', who: 'L', o: [
+      ['*Es la una y cuarto.*', 'One hour: *es la*. And *cuarto* never changes.', 'Es la una y cuarto.'],
+      ['*Es la una y cuarta.*', '*Cuarta* means "fourth". Here you need the noun, a quarter: *cuarto*.'],
+      ['*Son las una y cuarto.*', 'One hour is alone. *Son las* is for two hours or more.']] },
+    { ask: 'So why is it *media*, but *cuarto*?', who: 'P', o: [
+      ['*Media* describes *hora*. *Cuarto* is a noun.', 'A word that describes must copy the gender: *media hora*. A noun has its own gender: *un cuarto*.'],
+      ['*Cuarto* is for men.', 'Gender is about words, not about people. An hour is not a woman.'],
+      ['A half is more than a quarter.', 'The size is not important. Look for the hidden word: *hora*.']] },
+    { dial: [['Tens', ['20', '30', '40']], ['Units', ['1', '2', '5']]], at: [1, 0],
+      show: (a, b) => { const n = [20, 30, 40][a] + [1, 2, 5][b]; return [a ? `${['', 'treinta', 'cuarenta'][a]} *y* ${['uno', 'dos', 'cinco'][b]}` : `veint*i*${['uno', 'dós', 'cinco'][b]}`, `${['twenty', 'thirty', 'forty'][a]}-${['one', 'two', 'five'][b]}`, ['big', n]]; },
+      goals: [
+        ['Make the number 42.', [2, 1], 'Forty and two. Spanish adds the parts with *y*.', 'Look for the small word in the middle.'],
+        ['Now make 22.', [0, 1], 'It was *veinte y dos*. People said it fast, and it became one word: *veintidós*. From 16 to 29, all the numbers are one word.', 'Where is the *y* now?']
+      ] },
+    { ask: 'The class is at one. What do I say?', who: 'V', o: [
+      ['*La clase es a la una.*', '*A* means "at". The rest is the same: one hour, so *la una*. And for eight: *a las ocho*.', 'La clase es a la una.'],
+      ['*La clase es a las una.*', '*Las* is for many hours. One o’clock is one hour.'],
+      ['*La clase es la una.*', 'That says "The class is one o’clock". You need "at": *a*.']] },
+    { sum: [
+      ['Why *son las ocho*, but *es la una*?', 'The word *horas* is hidden. Eight hours are many: *son las*. One hour is one: *es la*.'],
+      ['Why *media*, with *-a*?', 'It describes *hora*, and *hora* is feminine.'],
+      ['Why *cuarto*, with *-o*?', 'It is a noun: *un cuarto*. A noun does not copy other words.'],
+      ['Why *treinta y uno*, but *veintiuno*?', 'It is the same sum. People said *veinte y uno* fast, and it became one word.']] }
+  ],
+
+  cosas: [
+    { scene: [['L', '¿Dónde está la llave?', 'Where is the key?', 'ask'], ['A', 'Está en la mesa, con el móvil.', 'It is on the table, with the phone.'], ['L', '¡No! Es una llave vieja.', 'No! That is an old key.', 'no'], ['A', '', 'Why is a key *la*, but a phone *el*? And why *vieja*, with *-a*?', 'ask']] },
+    { class: [
+      ['T', 'Look at two things: a book and a table. In English, both are "the". In Spanish, we say *el libro*, but *la mesa*.', [['row', 'book', 'table'], '*el* libro, *la* mesa']],
+      ['A?', 'Is a table a woman? Why is it *la*?'],
+      ['T!', 'No! Do not think of men and women. Think of two families of words. Each Spanish noun lives in the *el* family or in the *la* family.', ['el libro ; la mesa', 'el piso ; la casa', 'el móvil ; la calle']],
+      ['V?', 'But why do we need two families?'],
+      ['T', 'Because the family holds the sentence together. All the words that belong to the noun wear the same colors, like a team. So you always hear which words go together.', ['*la* mes*a* blanc*a* | the white table', '*el* libr*o* blanc*o* | the white book']],
+      ['T?', 'Now there are many tables. The full team changes again. How do you say "the white tables"?', undefined, [
+        ['*las mesas blancas*', 'Yes. The idea is "more than one", and each word shows it with an *s*.'],
+        ['*la mesas blanca*', 'The team must agree. *Mesas* is plural. So the other words need an *s* too.']], ['+', 'la*s* mesa*s* blanca*s* | the white tables']],
+      ['T', 'And *el*? In the plural, it becomes *los*: *los libros blancos*. *Un* and *una* are "a", and they follow the same families.', ['*el* libro ; *los* libros', '*la* mesa ; *las* mesas', '*un* libro ; *una* mesa']],
+      ['A?', 'How do I know the family of a new word?'],
+      ['T', 'Look at the last letter. Most words with *-o* are *el*. Most words with *-a* are *la*. With other letters, you cannot see it. So learn each new word with its *el* or *la*.', ['-o → *el* piso', '-a → *la* casa', 'other → *la* llave, *el* móvil']],
+      ['T?', 'Careful, here is a trap. *Problema* ends in *-a*. Which one is correct?', ['problem*a*'], [
+        ['*el problema*', 'Yes! Many words with *-ma* come from Greek, and they stay in the *el* family: *el problema, el programa*.'],
+        ['*la problema*', 'It looks like that, but no. *Problema* is a Greek word. These *-ma* words use *el*.']], ['- la problema', '*el* problema', '*el* programa']],
+      ['V?', 'And *la foto*? It ends in *-o*!'],
+      ['T!', 'Because *foto* is short. The full word is *fotografía*, and that ends in *-a*. When you cut a word, its family does not change.', ['la foto~grafía~', 'la moto~cicleta~']],
+      ['T!', 'Write this down. The noun is the boss. It decides "the", "a", and the describing words. So learn each noun with *el* or *la*. Now it is your turn.', ['# Write this down', '*el* libr*o* blanc*o*', '*la* mes*a* blanc*a*', '*el* problema, *la* foto | two surprises']]
+    ] },
+    { dial: [['Thing', ['book', 'table', 'key']], ['How many?', ['1', '2']]], at: [0, 0],
+      show: (a, b) => { const f = a > 0, s = b ? 's' : ''; return [`${b ? f ? '*las*' : '*los*' : f ? '*la*' : '*el*'} ${['libro', 'mesa', 'llave'][a]}${s ? '*s*' : ''} nuev*${(f ? 'a' : 'o') + s}*`, `the new ${['book', 'table', 'key'][a] + s}`, ['things', ['book', 'table', 'key'][a], b + 1]]; },
+      goals: [
+        ['Make "the new table".', [1, 0], '*Mesa* is in the *la* family. So the other two words copy it: *la, nueva*.', 'The noun changes. Do the other words change too?'],
+        ['Now make "the new keys".', [2, 1], '*Llave* ends in *-e*, so you cannot see its family. But *las* and *nuevas* show it to you.', 'How many red letters do you see?'],
+        ['Now make "the new books".', [0, 1], 'In the plural, *el* becomes *los*. And the describing word ends in *-os*.', 'Change the family again.']
+      ] },
+    { parts: [['l*as*', 'the', 'This word copies *llaves*: feminine, and more than one.'], ['llav*es*', 'keys', 'This is the noun. It is the boss: it decides the other words.', 'yes'], ['vieja*s*', 'old', 'This word copies *llaves* too. Describing words usually stand _after_ the noun.']], en: 'the old keys', all: 'One boss, and two words that copy it.' },
+    { ask: 'I want to buy a red chair. *Silla* is "chair". What do I say?', who: 'P', o: [
+      ['*una silla roja*', '*Silla* is feminine. The other two words copy it.', 'una silla roja'],
+      ['*una silla rojo*', 'The chair has one family. All its words must show it.'],
+      ['*un silla roja*', 'Look at the noun: *silla*. Is it an *el* word or a *la* word?']] },
+    { ask: 'Why is it *un problema*, and not *una problema*?', who: 'V', o: [
+      ['It is a Greek word with *-ma*.', 'These words are masculine: *el problema, el programa, el sistema*.', 'un problema'],
+      ['Problems are for men.', 'Gender is about words, not about people.'],
+      ['It is an error in Spanish.', 'No, it is history. The word came from Greek.']] },
+    { ask: 'What is the best way to learn a new noun?', who: 'L', o: [
+      ['Learn it with *el* or *la*.', 'Say *la llave*, not only *llave*. Then your ear knows the family.', 'la llave'],
+      ['Look only at the last letter.', 'That is good most of the time. But think of *la mano* and *el día*!'],
+      ['Always say *el*.', 'Then the other words of the team are wrong too.']] },
+    { sum: [
+      ['Why is a table *la mesa*? Is it a woman?', 'No. Nouns live in two families. For things, it is only grammar.'],
+      ['Why *la casa blanca*, and not *blanco*?', 'The noun is the boss. The other words copy its family and its number.'],
+      ['Why *el problema*?', 'It is a Greek word with *-ma*. These words use *el*.'],
+      ['Why *la foto*?', 'It is short for *la fotografía*.']] }
+  ],
+
+  ar: [
+    { scene: [['P', '¿Hablas español?', 'Do you speak Spanish?', 'ask'], ['A', 'Sí, hablo un poco.', 'Yes, I speak a little.', 'yes'], ['P', '¡Muy bien! Mis amigos hablan inglés.', 'Very good! My friends speak English.', 'yes'], ['A', '', '*Hablas, hablo, hablan.* It is one verb with three forms. Why?', 'ask']] },
+    { class: [
+      ['T', 'Today we open a verb and look inside. This is *hablar*, "to speak". It has two parts. The start is the action. The end can change.', ['habl*ar* | to speak', 'habl → the action', '*ar* → the end']],
+      ['T', 'Take the end off. Now the verb has an open place. In this place, Spanish puts the person. For "I", we put an *o*: *hablo*.', ['habl~ar~', 'habl*o* | I speak']],
+      ['V?', 'English verbs do not do that. I speak, you speak, we speak. It is always "speak".'],
+      ['T', 'Correct. So English must say the person first: I, you, we. Spanish says the person last. It is the same information, but in a different place.', ['= *we* speak', 'habl*amos*']],
+      ['T', 'Here is the full set. Listen to the end of each word: *hablo, hablas, habla, hablamos, habláis, hablan*.', ['yo → habl*o*', 'tú → habl*as*', 'ella → habl*a*', 'nosotros → habl*amos*', 'vosotros → habl*áis*', 'ellos → habl*an*']],
+      ['T?', 'You get a message: *Llego a las ocho.* The verb *llegar* is "to arrive". Who arrives at eight?', ['Lleg*o* a las ocho.'], [
+        ['The person who writes', 'Yes. The *o* says "I". That is why Spanish people do not say *yo* all the time.'],
+        ['A different woman', 'For "she", you need an *a*: *llega*. Look at the last letter again.']], ['+', 'lleg*o* → I arrive']],
+      ['A?', 'So do I never say *yo*?'],
+      ['T', 'You say it when it is important. "_I_ speak Spanish, but _he_ speaks English": *Yo hablo español, pero él habla inglés*. In a normal sentence, the ending is enough.', ['Hablo español. | normal', '*Yo* hablo, *él* no. | I do, he does not.']],
+      ['V?', 'And *vosotros*? My old teacher never used it.'],
+      ['T', 'In Spain, a group of friends is *vosotros*. It is two old words: *vos*, "you", and *otros*, "others". You will hear *habláis* each day in Madrid.', ['vos + otros → you + others', '¿Habl*áis* inglés? | Do you all speak English?']],
+      ['T?', 'Now a small trap. "I look for my keys." The verb *buscar* is "to look for". What do you say?', ['busc*ar* | to look for'], [
+        ['*Busco mis llaves.*', 'Yes. The "for" is already inside the verb. You do not add a word.'],
+        ['*Busco por mis llaves.*', 'English needs the word "for". Spanish has it inside the verb already.']], ['+', 'Busc*o* mis llaves. | I look for my keys.']],
+      ['T!', 'And here is the best part. These signs work in almost all verbs. An *s* at the end is "you". *Mos* is "we". An *n* is "they". Learn them one time, and use them always.', ['-s → you', '-mos → we', '-n → they']],
+      ['T!', 'Write this down. The start is the action, and the end is the person. Take off the old end, and put the person there. Now you try it.', ['# Write this down', 'habl + *o* → I speak', 'habl + *as* → you speak', 'habl + *amos* → we speak']]
+    ] },
+    { dial: [['Verb', ['hablar', 'trabajar']], 'who'], at: [0, 0],
+      show: (a, b, set) => { const v = ['hablar', 'trabajar'][a]; return [red(conj(v, 'pres')[b], v.slice(0, -2)), en6(b, ['speak', 'work'][a], ['speaks', 'works'][a], set)]; },
+      goals: [
+        ['Make "we speak".', [0, 3], 'You are in the group. So it is "we": *-amos*.', 'Tap a second person. You stay in the group.'],
+        ['Now make "they work".', [1, 5], 'You are not in the group. So it is "they": *-an*.', 'Tap yourself, and leave the group.'],
+        ['Now "you all work". You speak to Pablo and Lucía.', [1, 4], 'You speak to two friends. In Spain, that is *vosotros*: *-áis*.', 'Who is in the group now? Only Pablo and Lucía.']
+      ] },
+    { parts: [['Compr', 'buy', 'This is the action. It comes from *comprar*.'], ['*amos*', 'we', 'This is the person. So the word *nosotros* is not necessary.', 'yes'], ['pan', 'bread', 'This is the thing. It is "some bread", so there is no *el* here.']], en: 'We buy bread.', all: 'Two parts make the verb: the action and the person.' },
+    { ask: 'I ask you and Emma. What do you answer?', es: '¿Habl*áis* inglés?', who: 'P', o: [
+      ['*Sí, hablamos inglés.*', 'He asks "you all": *-áis*. You answer with "we": *-amos*.', 'Sí, hablamos inglés.'],
+      ['*Sí, habláis inglés.*', 'That says "Yes, _you all_ speak English". But he asks about you.'],
+      ['*Sí, hablan inglés.*', 'That is "they". But you are in the group.']] },
+    { ask: 'My message says *Compro el pan.* Who buys the bread?', who: 'L', o: [
+      ['Lucía', 'The *o* says "I". She writes it, so she buys it.'],
+      ['You', 'For "you", the end is *-as*: *compras*.'],
+      ['We do not know', 'Look at the last letter. The person is there.']] },
+    { ask: 'I wait for the bus each morning. How do I say it?', who: 'V', o: [
+      ['*Espero el autobús.*', '*Esperar* is "to wait for". The "for" is inside the verb.', 'Espero el autobús.'],
+      ['*Espero por el autobús.*', 'You do not need "for". It is inside *esperar* already.'],
+      ['*Espera el autobús.*', 'The *a* is "he" or "she". Emma speaks about herself.']] },
+    { sum: [
+      ['Why can you leave out *yo*?', 'The *-o* already says "I".'],
+      ['Where does Spanish put the person?', 'At the end of the verb. English puts it at the start.'],
+      ['What does an *-n* at the end tell you?', '"They" do it: *hablan, compran, llegan*.'],
+      ['Why is there no "for" after *buscar*?', 'It is inside the verb: *buscar* is "to look for".']] }
+  ],
+
+  erir: [
+    { scene: [['L', '¿Dónde vives?', 'Where do you live?', 'ask'], ['A', 'Vivo cerca. ¿Y vosotros?', 'I live near here. And you all?'], ['L', 'Vivimos en la calle Goya. Comemos a las tres.', 'We live on Goya street. We eat at three.', 'yes'], ['A', '', '*Vivimos*, but *comemos*? Why not the same ending?', 'ask']] },
+    { class: [
+      ['T', 'Last time, we took off the end and added the person. Today there are two new families: *-er*, like *comer*, and *-ir*, like *vivir*. Good news: the system is the same.', ['habl*ar* | to speak', 'com*er* | to eat', 'viv*ir* | to live']],
+      ['T', 'We start with *comer*. Listen to the ends: *como, comes, come, comemos, coméis, comen*. Do you hear the old signs?', ['yo → com*o*', 'tú → com*es*', 'ella → com*e*', 'nosotros → com*emos*', 'vosotros → com*éis*', 'ellos → com*en*']],
+      ['V?', 'The *s*, the *mos* and the *n* are the same. Only the letter before them is different.'],
+      ['T!', 'You see it! Each family has its own letter. The first family likes the *a*: *hablas, hablan*. This family likes the *e*: *comes, comen*.', ['habl*a*s ; com*e*s', 'habl*a*n ; com*e*n', 'habl*a*mos ; com*e*mos']],
+      ['T?', 'Now *vivir*. "You live" is *vives*. "They live" is *viven*. They look like *comer*. But "we live"? Think of the family letter.', ['tú → viv*e*s', 'ellos → viv*e*n', 'nosotros → *?*'], [
+        ['*vivimos*', 'Yes! With "we", the verb shows its own letter again: *vivir, vivimos*.'],
+        ['*vivemos*', 'Good idea. But the family letter of *vivir* is an *i*. With "we", it comes back.']], ['tú → viv*e*s', 'ellos → viv*e*n', 'nosotros → viv*i*mos']],
+      ['A?', 'Why does it come back only with "we" and "you all"?'],
+      ['T', 'Listen to the beat, the strong part. In *vives*, the start is strong. The end is weak, so the *i* became an *e*. In *vivimos*, the *i* is strong. So it stays.', [['beat', 'vives'], ['beat', 'vivimos']]],
+      ['T', 'Remember one rule: a strong voice keeps the letter. That is *comemos* and *vivimos*. In all the other forms, the two families are twins.', ['com*e*mos ; viv*i*mos', 'com*é*is ; viv*í*s', '= all the other forms: twins']],
+      ['T?', 'Try a new verb: *escribir*, "to write". How do you say "we write"?', ['escrib*ir* | to write'], [
+        ['*escribimos*', 'Yes. The verb ends in *-ir*, so the *i* stays. You made this form alone!'],
+        ['*escribemos*', 'That is for the *-er* family. Look at the end of *escribir*.']], ['+', 'escrib*i*mos | we write']],
+      ['V?', 'Why is *vivís* so short? Why not *vivíis*, with two letters?'],
+      ['T', 'Say it fast. Two *i* sounds together become one. So people write only one: *vivís*. And the accent shows where your voice is strong.', ['- vivíis', 'viv*ís* | you all live']],
+      ['T?', 'Last question. *Abrir* is "to open". You read *Abren a las diez.* Who opens at ten?', ['Abre*n* a las diez.'], [
+        ['The stores', 'Yes. The *n* is "they", so there is more than one store.'],
+        ['The store', 'For one store, the form is *abre*. The *n* shows more than one.']]],
+      ['T!', 'Write this down. Three families, three letters: *a*, *e*, *i*. A strong voice keeps the letter. Now you try it.', ['# Write this down', 'com*er* → com*e*mos', 'viv*ir* → viv*i*mos', '= the other forms: twins']]
+    ] },
+    { dial: [['Verb', ['hablar', 'comer', 'vivir']], 'who'], at: [1, 0],
+      show: (a, b, set) => { const v = ['hablar', 'comer', 'vivir'][a], f = conj(v, 'pres')[b]; return [red(f, v.slice(0, -2)), en6(b, ['speak', 'eat', 'live'][a], ['speaks', 'eats', 'lives'][a], set), ['beat', f]]; },
+      goals: [
+        ['Make "we live".', [2, 3], 'The beat is on the *i*. So the family letter stays: *vivimos*.', 'Look at the big red part. It is the beat.'],
+        ['Now change only the verb: "we eat".', [1, 3], 'The same sign, *mos*, but the letter of this family is *e*.', 'Which letter comes before *mos*?'],
+        ['Now "they live".', [2, 5], 'The beat is at the start. The end is weak, so it has an *e*: *viven*.', 'Where is the beat now?'],
+        ['And "you all live".', [2, 4], 'The beat is at the end again. So the *i* is back: *vivís*.', 'You speak to Pablo and Lucía.']
+      ] },
+    { ask: 'I ask you and Emma.', es: '¿Beb*éis* café?', who: 'L', o: [
+      ['*Sí, bebemos café.*', 'She asks "you all", so you answer "we". The verb is *beber*, so the letter is *e*.', 'Sí, bebemos café.'],
+      ['*Sí, bebimos café.*', 'That is a past form! For now, *beber* shows its own letter: *e*.'],
+      ['*Sí, bebéis café.*', 'That is "you all drink". You speak about your own group.']] },
+    { ask: 'Lucía and I share an apartment. How do I say "we share"? The verb is *compartir*.', who: 'P', o: [
+      ['*Compartimos piso.*', 'An *-ir* verb keeps its *i* with "we".', 'Compartimos piso.'],
+      ['*Compartemos piso.*', 'That is the letter of *comer*. Look at the end of *compartir*.'],
+      ['*Comparten piso.*', 'That is "they share". Pablo is in the group.']] },
+    { ask: 'Why is it *ella vive*, and not *ella vivi*?', who: 'V', o: [
+      ['The end is weak, so the *i* became *e*.', 'The beat is at the start: VI-ve. Only a strong *i* stays an *i*.', 'ella vive'],
+      ['*Vivir* is an *-er* verb.', 'No, look at *vivimos*. It is an *-ir* verb.'],
+      ['The *i* is only for men.', 'The end shows the person, not man or woman.']] },
+    { sum: [
+      ['Why *comemos*, but *vivimos*?', 'Each family keeps its own letter when the voice is strong on it.'],
+      ['Why *vives* and *viven*, with *e*?', 'The end is weak there. A weak *i* became an *e*.'],
+      ['What is the same in all three families?', 'The signs of the person: *-o, -s, -mos, -n*.'],
+      ['Why is there an accent on *vivís*?', 'It shows where the voice is strong: at the end.']] }
+  ]
+};
+Object.assign(WHY, {
+  tener: [
+    { scene: [['C', '¿Tienes hambre, Alex?', 'Are you hungry, Alex?', 'ask'], ['A', 'Sí, tengo mucha hambre.', 'Yes, I am very hungry.', 'yes'], ['C', 'Pues vamos a comer.', 'Then we are going to eat.', 'yes'], ['A', '', 'I _am_ hungry. So why does Spanish say *tengo*, "I have"?', 'ask']] },
+    { class: [
+      ['T', 'Today we meet three small verbs that you need each day. *Tener* is "to have". *Ir* is "to go". *Hacer* is "to do" or "to make". They look strange, but they have their own logic.', ['tener → to have', 'ir → to go', 'hacer → to do, to make']],
+      ['T', 'We start with your stomach. In English, you _are_ hungry. In Spanish, you _have_ hunger: *tengo hambre*. Hunger is a thing, a noun. You carry it with you, like a bag.', ['Tengo *hambre*. | I have hunger.', '- Soy hambre.']],
+      ['V?', 'What other things do I "have"?'],
+      ['T', 'You have thirst, sleep, heat and cold: *sed, sueño, calor, frío*. And you have years! *Tengo veinte años.* Each birthday gives you one more. You collect them.', ['Tengo *sed*. | I am thirsty.', 'Tengo *frío*. | I am cold.', 'Tengo *veinte años*. | I am twenty.']],
+      ['T?', 'So think. You are _very_ hungry. *Muy* is "very", and *mucha* is "much". Which word goes with a thing?', undefined, [
+        ['*Tengo mucha hambre.*', 'Yes. Hunger is a thing, so you have "much hunger".'],
+        ['*Tengo muy hambre.*', 'You can be "very tall", but you cannot have "very hunger". A thing needs "much".']], ['Tengo *mucha* hambre. | much hunger', '- Tengo muy hambre.']],
+      ['T', 'Now the forms. Listen: *tengo, tienes, tiene, tenemos, tenéis, tienen*. Look at the first one. A *g* came in.', ['yo → ten*go*', 'tú → tienes', 'ella → tiene', 'nosotros → tenemos', 'vosotros → tenéis', 'ellos → tienen']],
+      ['A?', 'Where does the *g* come from?'],
+      ['T', 'It is an old habit of a small group, and only with "I": *tengo, vengo, salgo, pongo, hago*. All of them end in "go". So the trick is easy: I _go_.', ['tener → ten*go*', 'venir → ven*go*', 'salir → sal*go*', 'poner → pon*go*', 'hacer → ha*go*']],
+      ['T', '*Ir* is even shorter: *voy, vas, va, vamos, vais, van*. Nothing of *ir* is left! These forms come from a different old verb. But the signs at the end are your old friends.', ['yo → voy', 'tú → va*s*', 'ella → va', 'nosotros → va*mos*', 'vosotros → va*is*', 'ellos → va*n*']],
+      ['T', 'And *ir* opens the future for you. "I am going to eat" is *voy a comer*. It is the same picture as in English: you walk to an action.', ['Voy *a* comer. | I am going to eat.']],
+      ['T?', 'Look at the small *a* in the middle. How do you say "we are going to study"?', undefined, [
+        ['*Vamos a estudiar.*', 'Yes. The *a* is the "to". You go _to_ the action.'],
+        ['*Vamos estudiar.*', 'You need the small bridge between the two verbs: *a*.']], ['+', 'Vamos *a* estudiar. | We are going to study.']],
+      ['T', 'One more pair: *tener que*. "I have to study" is *tengo que estudiar*. Again it is like English. The work is a thing that you have.', ['Tengo *que* estudiar. | I have to study.']],
+      ['T!', 'Write this down. You have hunger, cold and years. You go to an action. And with "I", the small group says "go". Now it is your turn.', ['# Write this down', 'Tengo hambre. | I have hunger.', 'Voy *a* comer. | a plan', 'Tengo *que* comer. | I must']]
+    ] },
+    { dial: [['Verb', ['tener', 'ir', 'hacer']], 'who'], at: [0, 1],
+      show: (a, b, set) => { const v = ['tener', 'ir', 'hacer'][a], f = conj(v, 'pres')[b]; return [b === 0 && a !== 1 ? f.replace('go', '*go*') : a === 1 ? red(f, 'v') : red(f, a ? 'hac' : b === 3 || b === 4 ? 'ten' : 'tien'), en6(b, ['have', 'go', 'do'][a], ['has', 'goes', 'does'][a], set)]; },
+      goals: [
+        ['Make "I have".', [0, 0], 'With "I", the small group ends in *-go*: *tengo*.', 'Tap yourself. Then leave Pablo at home.'],
+        ['Now make "I do".', [2, 0], 'The same *-go* again: *hago*.', 'Change only the verb.'],
+        ['Now make "we go".', [1, 3], '*Vamos*. People also shout it: "Let’s go!"', 'Take a friend with you.']
+      ] },
+    { dial: [['Idea', ['a plan', 'a must']], ['Action', ['eat', 'study', 'sleep']]], at: [0, 0],
+      show: (a, b) => [`${a ? 'Tengo *que*' : 'Voy *a*'} ${['comer', 'estudiar', 'dormir'][b]}.`, `I ${a ? 'have to' : 'am going to'} ${['eat', 'study', 'sleep'][b]}.`],
+      goals: [
+        ['You are tired. Say your plan: "I am going to sleep".', [0, 2], 'The second verb stays full: *dormir*. Only the first verb shows the person.', 'Which verb changes, and which one stays full?'],
+        ['The exam is tomorrow. Say "I have to study".', [1, 1], '*Tengo que* and a full verb. Two small bridges: *a* and *que*.', 'Change the idea. Then change the action.']
+      ] },
+    { ask: 'How many years do you have?', es: '¿Cuántos años *tienes*?', who: 'C', o: [
+      ['*Tengo veinte años.*', 'In Spanish, you have your years.', 'Tengo veinte años.'],
+      ['*Soy veinte años.*', 'You are not twenty years. You have them.'],
+      ['*Estoy veinte años.*', 'No form of "to be" works here. A year is a thing that you have.']] },
+    { ask: 'It is 40 degrees today! What do I say?', who: 'P', o: [
+      ['*Tengo mucho calor.*', 'Heat is a thing. So you have "much heat".', 'Tengo mucho calor.'],
+      ['*Soy calor.*', 'That says "I am heat". You _have_ heat.'],
+      ['*Tengo muy calor.*', '*Muy* does not go with a thing. Use *mucho*.']] },
+    { ask: 'The list says *el hambre*. So why do we say *mucha hambre*?', who: 'V', o: [
+      ['The word is feminine. The *el* is only for the ear.', '*La hambre* has two strong *a* sounds together. That is hard to say. So *la* becomes *el*, but the word stays feminine.', 'el hambre, mucha hambre'],
+      ['*Hambre* has two genders.', 'It has only one: feminine. The *el* is there for a different reason. Say *la hambre* aloud.'],
+      ['*Mucha* is the plural.', 'No, the plural is *muchas*. Listen to the sound of *la hambre*.']] },
+    { sum: [
+      ['Why *tengo hambre*, and not *soy hambre*?', 'Hunger is a thing. You have it.'],
+      ['Why *mucha hambre*, and not *muy hambre*?', 'A thing needs "much", not "very".'],
+      ['What is the *a* in *voy a comer*?', 'It is the "to". You go to an action.'],
+      ['Which forms end in *-go*?', 'Only the "I" forms of a small group: *tengo, vengo, salgo, pongo, hago*.']] }
+  ],
+
+  cambia: [
+    { scene: [['L', '¿Quieres un café?', 'Do you want a coffee?', 'ask'], ['A', 'Sí, quiero uno.', 'Yes, I want one.', 'yes'], ['L', '¡Queremos dos cafés, por favor!', 'We want two coffees, please!', 'yes'], ['A', '', 'Why *quiero*, with *ie*, but *queremos*, with only *e*?', 'ask']] },
+    { class: [
+      ['T', 'Today we solve a mystery. *Querer* is "to want". "I want" is *quiero*, but "we want" is *queremos*. Look at the middle. What happened to the *e*?', ['I want → qu*ie*ro', 'we want → qu*e*remos']],
+      ['T', 'The answer is not for your eyes. It is for your ears. Each Spanish word has one strong part: the beat. Say it aloud, and clap: *quiero*. The beat is on the first part.', [['beat', 'quiero']]],
+      ['T', 'Now say *queremos*. Did you hear it? The beat moved to the middle. The first part is weak now.', [['beat', 'quiero'], ['beat', 'queremos']]],
+      ['T?', 'So when does the *e* become *ie*?', undefined, [
+        ['When the beat is on it', 'Exactly. The beat hits the vowel, and the vowel breaks into two sounds.'],
+        ['When the beat is far from it', 'Clap again: *quiero*. Your hands meet on the first part. That is where it breaks.']], ['beat on it → qu*ie*ro', 'no beat → qu*e*remos']],
+      ['A?', 'Does this happen to other vowels too?'],
+      ['T', 'Yes. The *o* breaks into *ue*. *Poder* is "can": *puedo*, but *podemos*. *Dormir* is "to sleep": *duermo*, but *dormimos*. It is the same idea.', ['p*ue*do ; p*o*demos', 'd*ue*rmo ; d*o*rmimos']],
+      ['T', 'Here are the six forms. The beat hits the first part in four of them. With *nosotros* and *vosotros*, the beat is on the end. So these two stay calm.', ['yo → qu*ie*ro', 'tú → qu*ie*res', 'ella → qu*ie*re', 'nosotros → queremos', 'vosotros → queréis', 'ellos → qu*ie*ren']],
+      ['T?', 'Use it. *Pensar* is "to think": *yo pienso*. How do you say "we think"?', ['p*ie*nso | I think'], [
+        ['*pensamos*', 'Yes. The beat is on *sa*. So the *e* rests.'],
+        ['*piensamos*', 'Say it, and clap. Your hands meet on *sa*. So the *e* does not break.']], ['+', 'p*e*nsamos | we think']],
+      ['V?', 'And *pido*? The verb is *pedir*, but I hear only an *i*, not *ie*.'],
+      ['T', 'Good ears! A small group with *-ir* makes a smaller change: *e* becomes *i*. *Pedir* is "to order": *pido*. *Seguir* is "to continue": *sigo*. The place is the same: under the beat.', ['ped*ir* → p*i*do, pedimos', 'segu*ir* → s*i*go, seguimos']],
+      ['A?', 'How do I know which verbs change?'],
+      ['T', 'You cannot see it in the full verb. *Comer* never changes. So learn two forms together: *querer, quiero*. *Dormir, duermo*. The "I" form tells you the rest.', ['querer, qu*ie*ro', 'dormir, d*ue*rmo', 'comer, como']],
+      ['T!', 'And now you understand the numbers too! Seven is *siete*, but seventy is *setenta*. Nine is *nueve*, but ninety is *noventa*. The beat moved, so the vowel rests.', ['7 s*ie*te ; 70 s*e*tenta', '9 n*ue*ve ; 90 n*o*venta']],
+      ['T!', 'Write this down. A vowel under the beat breaks. A vowel without the beat rests. So "we" and "you all" are always calm. Now you try it.', ['# Write this down', 'e → *ie*', 'o → *ue*', 'e → *i*', 'nosotros, vosotros → no change']]
+    ] },
+    { dial: [['Verb', ['querer', 'poder', 'pedir']], 'who'], at: [0, 3],
+      show: (a, b, set) => { const f = conj(['querer', 'poder', 'pedir'][a], 'pres')[b], hot = ![3, 4].includes(b); return [hot ? f.replace(['ie', 'ue', 'pi'][a], ['*ie*', '*ue*', 'p*i*'][a]) : f, en6(b, ['want', 'can', 'order'][a], ['wants', 'can', 'orders'][a], set), ['beat', f]]; },
+      goals: [
+        ['Make "she wants". Tap Emma only.', [0, 2], 'The beat is on the *e*. So it breaks: *quiere*.', 'Look at the big red part. It is the beat.'],
+        ['Now make "we can".', [1, 3], 'The beat is on *de*. So the *o* rests: *podemos*.', 'Change the verb. Then take a friend.'],
+        ['Now "they can".', [1, 5], 'The beat is back on the *o*. It breaks into *ue*: *pueden*.', 'Leave the group. Where does the beat go?'],
+        ['Now "you order". You speak to Pablo.', [2, 1], 'The small change of *pedir*: *e* becomes *i*.', 'Is it *ie*, or only *i*?']
+      ] },
+    { ask: 'I ask you and Lucía.', es: '¿Qué qu*e*réis?', who: 'W', o: [
+      ['*Queremos dos cafés.*', 'Clap: que-RE-mos. The first *e* has no beat, so it rests.', 'Queremos dos cafés.'],
+      ['*Quieremos dos cafés.*', 'Clap it. Your hands meet on *re*. So the first *e* does not break.'],
+      ['*Quieren dos cafés.*', 'That is "they want". You are in the group.']] },
+    { ask: '*Volver* is "to come back". I say *vuelvo*. How do we say "we come back"?', who: 'P', o: [
+      ['*volvemos*', 'The beat is on *ve*. The *o* rests.', 'volvemos'],
+      ['*vuelvemos*', 'Where do you clap? On *ve*. So the *o* is calm.'],
+      ['*vuelven*', 'That is "they come back".']] },
+    { ask: 'Seven is *siete*. So why is seventy not *sietenta*?', who: 'V', o: [
+      ['The beat moved, so the *e* rests.', 'SIE-te, but se-TEN-ta. The logic is the same for numbers and for verbs.', 'siete, setenta'],
+      ['Seventy is irregular.', 'It follows the rule! Clap the two words.'],
+      ['It is too long.', 'Long words are fine. Listen to the beat.']] },
+    { sum: [
+      ['Why *quiero*, but *queremos*?', 'In *quiero*, the beat is on the *e*, so it breaks. In *queremos*, the beat moves away.'],
+      ['Which two forms are always calm?', '*Nosotros* and *vosotros*. Their beat is on the end.'],
+      ['What are the three changes?', '*e* to *ie*, *o* to *ue*, and *e* to *i* in some *-ir* verbs.'],
+      ['How do you learn such a verb?', 'With its "I" form: *dormir, duermo*.']] }
+  ],
+
+  ser: [
+    { scene: [['V', '¿De dónde eres?', 'Where are you from?', 'ask'], ['A', 'Soy de Estados Unidos. ¿Y tú?', 'I am from the United States. And you?'], ['V', 'Soy de Londres. ¡Somos estudiantes!', 'I am from London. We are students!', 'yes'], ['A', '', '*Eres, soy, somos.* They do not look like *ser* at all. Why?', 'ask']] },
+    { class: [
+      ['T', 'Today: the most used verb in Spanish, *ser*, "to be". Think of it as an equals sign. On the left, there is a person. On the right, you say what this person is.', ['yo *=* estudiante', '*Soy* estudiante. | I am a student.']],
+      ['V?', 'But where is *ser* in *soy* and *eres*? The forms are all different.'],
+      ['T', 'Look at English: I am, you are, he is. Where is the word "be"? You cannot see it! The most used verbs are very old, and people kept the old forms. It is the same story.', ['be → am, are, is', 'ser → soy, eres, es']],
+      ['T', 'Here is the set: *soy, eres, es, somos, sois, son*. Look at the ends. You know these signs from the other verbs.', ['yo → soy', 'tú → ere*s*', 'ella → es', 'nosotros → so*mos*', 'vosotros → so*is*', 'ellos → so*n*']],
+      ['T', 'When do we use it? When you say what something is: the name, the job, the character, and where it comes from. Try to put an equals sign there. If it works, you need *ser*.', ['Soy *Alex*. | name', 'Soy *de Texas*. | from where', 'Soy *estudiante*. | job', 'Soy *inteligente*. | character']],
+      ['A?', 'In English, I am _a_ student. Where is the "a"?'],
+      ['T', 'Good eyes. In Spanish, a job is like a color. It only describes you, so it needs no *un*. When you add more information, the *un* comes back: *soy un buen estudiante*.', ['Soy estudiante. | I am a student.', 'Soy *un buen* estudiante. | I am a good student.']],
+      ['T?', 'Now a group. Ana is nice: *Ana es simpática*. Ana and Eva are both nice. What do we say?', ['Ana *es* simpátic*a*.'], [
+        ['*Son simpáticas.*', 'Yes. The two sides of an equals sign must be equal. Two women, so *simpáticas*.'],
+        ['*Son simpática.*', 'On the left, there are two women. On the right, there is only one. Make the two sides equal.']], ['+', 'Ana y Eva *son* simpátic*as*.']],
+      ['T', 'The same equals sign works for the time and the date. *Hoy es lunes*: today equals Monday. And you know this one: *son las ocho*.', ['Hoy *es* lunes. | Today is Monday.', '*Son* las ocho. | It is eight o’clock.']],
+      ['V?', 'And where is the word "it"? In English, "_it_ is late".'],
+      ['T', 'Spanish does not need "it". The verb *es* already says "he is", "she is", or "it is". So you start with the verb: *Es tarde*.', ['= *It* is late.', '*Es* tarde.']],
+      ['T?', 'So what is the best way to say "It is Monday"?', undefined, [
+        ['*Es lunes.*', 'Yes. The verb alone is enough.'],
+        ['*Lo es lunes.*', 'You looked for a word for "it". But Spanish does not say it here. The verb is enough.']], ['+', '*Es* lunes. | It is Monday.']],
+      ['T!', 'Write this down. *Ser* is the equals sign: it says what something is. The two sides must agree. There is a second "to be", but that is for our next lecture. Now you try it.', ['# Write this down', '*ser* → what it is', 'name, job, character', 'from where, day, time']]
+    ] },
+    { dial: ['who', ['Word', ['estudiante', 'joven', 'inteligente']]], at: [0, 0],
+      show: (a, b, set) => { const s = a > 2; return [`*${Up(conj('ser', 'pres')[a])}* ${s ? ['estudiante*s*', 'jóven*es*', 'inteligente*s*'][b] : ['estudiante', 'joven', 'inteligente'][b]}.`, `${Up(en6(a, a === 0 ? 'am' : 'are', 'is', set))} ${b ? ['', 'young', 'intelligent'][b] : s ? 'students' : 'a student'}.`]; },
+      goals: [
+        ['Make "we are students".', [3, 0], '*Somos* is "we are". And the right side gets an *s*, because the two sides must be equal.', 'Take a friend. Look at both red parts.'],
+        ['Now make "they are young".', [5, 1], '*Son* is "they are". One is *joven*, two are *jóvenes*.', 'Leave the group. Then change the word.'],
+        ['Now "you are intelligent". You speak to Pablo.', [1, 2], '*Eres* is for one friend.', 'Only Pablo is there.']
+      ] },
+    { ask: 'Hi! I am new here.', es: '¿De dónde *eres*?', who: 'L', o: [
+      ['*Soy de Texas.*', '*Soy* is "I am", and *de* is "from".', 'Soy de Texas.'],
+      ['*Eres de Texas.*', '*Eres* is "you are". She asks about you. So you answer with "I".'],
+      ['*Soy Texas.*', 'That says "I am Texas". Texas is big, but you need "from": *de*.']] },
+    { ask: 'My sister is a teacher. How do I say it?', who: 'P', o: [
+      ['*Mi hermana es profesora.*', 'A job is like a color. It needs no *una*.', 'Mi hermana es profesora.'],
+      ['*Mi hermana es una profesora.*', 'People understand you. But a job alone has no *una* in Spanish.'],
+      ['*Mi hermana soy profesora.*', '*Soy* is "I am". Your sister is a "she": *es*.']] },
+    { ask: 'I hear *es* all the time. Is it "he is", "she is", or "it is"?', who: 'V', o: [
+      ['All three', 'The situation tells you which one. That is why Spanish does not need "it".'],
+      ['Only "he is"', 'Think of *Ana es alta*. Ana is a "she".'],
+      ['Only "it is"', 'Think of *Pablo es alto*. Pablo is a "he".']] },
+    { sum: [
+      ['What is the job of *ser*?', 'It is an equals sign. It says what something is.'],
+      ['Why is there no *un* in *soy estudiante*?', 'A job only describes you, like a color.'],
+      ['Why *son simpáticas*, and not *son simpática*?', 'The two sides of the equals sign must agree.'],
+      ['Where is "it" in *es tarde*?', 'It is inside the verb.']] }
+  ],
+
+  estar: [
+    { scene: [['P', '¿Dónde estás?', 'Where are you?', 'ask'], ['A', 'Estoy en el metro.', 'I am in the metro.'], ['P', '¿Estás bien?', 'Are you OK?', 'ask'], ['A', '', 'In the last class, "I am" was *soy*. Why is it *estoy* now?', 'ask']] },
+    { class: [
+      ['T', 'English has one verb "to be". Spanish has two. *Ser* says what you are. Today we learn the other one: *estar*. Its story tells you all that you need.', ['to be → *ser*, *estar*']],
+      ['T', '*Estar* comes from an old Latin word for "to stand". You know its English family: stand, stay, station, state. Do you hear the "st" in all of them?', ['e*st*ar | to stand', '= *st*and, *st*ay, *st*ation, *st*ate']],
+      ['T', 'So *estar* answers two questions. Where does it stand? And in what state is it?', ['Ana *está* en casa. | Where? At home.', 'Ana *está* cansada. | In what state? Tired.']],
+      ['T?', 'Your book is on the table. The table is a place. What do you say?', [['row', 'book', 'table']], [
+        ['*El libro está en la mesa.*', 'Yes. Where does it stand? A place always needs *estar*.'],
+        ['*El libro es en la mesa.*', '*Es* is the equals sign. A book does not equal a table! Where does it stand?']], ['+', 'El libro *está* en la mesa.']],
+      ['T', 'The forms are *estoy, estás, está, estamos, estáis, están*. Listen to the beat. It is always on the *ta*: es-*tás*, es-*tá*.', ['yo → est*oy*', 'tú → est*ás*', 'ella → est*á*', 'nosotros → est*amos*', 'vosotros → est*áis*', 'ellos → est*án*']],
+      ['A?', 'Why do I need the accent on *está*?'],
+      ['T', 'Because there is a second word with the same letters: *esta*, "this". Its beat is at the start. The accent tells you which word it is: *Esta casa está limpia*.', [['beat', 'esta'], ['beat', 'está'], 'Esta casa *está* limpia. | This house is clean.']],
+      ['V?', 'And *hay*? It means "there is". When do I use it?'],
+      ['T', '*Hay* puts a new thing in front of us: *hay un banco*, "there is a bank". *Está* tells us where a known thing is: *el banco está allí*. New is *un*. Known is *el*.', ['*Hay un* banco. | new: There is a bank.', '*El* banco *está* allí. | known: The bank is there.']],
+      ['T?', 'You need a bathroom, but you do not know if there is one. What do you ask first?', undefined, [
+        ['*¿Hay un baño?*', 'Yes. First you ask if it exists. Then it is known, and you ask *¿dónde está?*'],
+        ['*¿Está un baño?*', '*Está* is for a known thing. This bathroom is new for you. So you need *hay*.']], ['*¿Hay un* baño? | Does it exist?', '¿Dónde *está*? | Where is it?']],
+      ['T', 'One more use. An action that happens now is also a state. *Estoy comiendo*: I stand in the middle of the action. "I am eating."', ['Estoy com*iendo*. | I am eating.', 'Estoy habl*ando*. | I am speaking.']],
+      ['T?', 'So who is busy at this moment? Pablo: *Como a las dos.* Lucía: *Estoy comiendo.*', ['Pablo: Como a las dos.', 'Lucía: Estoy comiendo.'], [
+        ['Lucía', 'Yes. *Estoy comiendo* is this minute. Pablo only tells you what he does each day.'],
+        ['Pablo', '*Como a las dos* is "I eat at two". That is his habit. Who is in the middle of the action?']], ['Como a las dos. | a habit', '*Estoy comiendo*. | this minute']],
+      ['T!', 'Write this down. *Estar* is "to stand": where, and in what state. *Hay* is for a new thing. In our next lecture, we put *ser* and *estar* side by side. Now you try it.', ['# Write this down', 'where → *está* en casa', 'state → *está* cansada', 'now → *está* comiendo', 'a new thing → *hay* un banco']]
+    ] },
+    { dial: ['who', ['What', ['en casa', 'bien', 'comiendo']]], at: [0, 0],
+      show: (a, b, set) => [`${Up(red(conj('estar', 'pres')[a], 'est'))} ${['en casa', 'bien', 'comiendo'][b]}.`, `${Up(en6(a, a === 0 ? 'am' : 'are', 'is', set))} ${['at home', 'well', 'eating'][b]}.`],
+      goals: [
+        ['Make "we are at home".', [3, 0], 'Where do we stand? At home: *estamos*.', 'Take a friend home.'],
+        ['Now make "they are eating".', [5, 2], 'They stand in the middle of the action: *están comiendo*.', 'Leave the group. Then change the end.'],
+        ['Now "you are well". You speak to Pablo.', [1, 1], 'That is a state. And the beat is at the end, so there is an accent: *estás*.', 'Look at the accent.']
+      ] },
+    { dial: [['Bank', ['one', 'two']], ['You speak about', ['something new', 'something known']]], at: [0, 1],
+      show: (a, b) => b ? [a ? '*Los* bancos est*án* allí.' : '*El* banco est*á* allí.', a ? 'The banks are there.' : 'The bank is there.'] : [a ? '*Hay* dos bancos.' : '*Hay* un banco.', a ? 'There are two banks.' : 'There is a bank.'],
+      goals: [
+        ['Your friend does not know this street. Say that there is a bank.', [0, 0], 'It is new for your friend. So: *hay un*.', 'Is it new, or is it known?'],
+        ['There is a second one. Say that there are two.', [1, 0], '*Hay* does not change! It is the same for one and for many.', 'Look at *hay*. Does it change?'],
+        ['Now your friend knows them. Say where they are.', [1, 1], 'Known things use *los*, and the verb copies them: *están*.', 'Which verb comes back?']
+      ] },
+    { ask: 'I look for my keys.', es: '¿Dónde *están* las llaves?', who: 'L', o: [
+      ['*Están en la mesa.*', 'Where do they stand? Many keys: *están*.', 'Están en la mesa.'],
+      ['*Son en la mesa.*', 'Keys do not equal a table. A place needs *estar*.'],
+      ['*Hay en la mesa.*', '*Hay* is for new things. Lucía knows her keys.']] },
+    { ask: 'What are you doing at this moment?', es: '¿Qué *estás* haciendo?', who: 'C', o: [
+      ['*Estoy cocinando.*', 'You stand in the middle of the action.', 'Estoy cocinando.'],
+      ['*Soy cocinando.*', '*Soy* is the equals sign. You are not "cooking". You are Alex!'],
+      ['*Estoy cocinar.*', 'After *estar*, the action ends in *-ando* or *-iendo*.']] },
+    { ask: 'Why does *está* need an accent?', who: 'P', o: [
+      ['The beat is at the end. And *esta* means "this".', 'The accent shows the beat. So you see which word it is.', 'Esta casa está limpia.'],
+      ['It makes a question.', 'No, the question marks do that. Think about the beat.'],
+      ['It is only for women.', 'No. *Pablo está en casa* is correct too.']] },
+    { sum: [
+      ['What does *estar* really mean?', '"To stand". It tells you where, and in what state.'],
+      ['Why is there an accent on *está*?', 'The beat is at the end. Without the accent, it is *esta*, "this".'],
+      ['When do you use *hay*?', 'For a new thing: *hay un banco*. It never changes.'],
+      ['How do you say "I am eating" now?', '*Estoy comiendo*: in the middle of the action.']] }
+  ],
+
+  cual: [
+    { scene: [['L', '¿Estás aburrido, Pablo?', 'Are you bored, Pablo?', 'ask'], ['P', 'Sí. La película es aburrida.', 'Yes. The movie is boring.', 'bored'], ['L', '¡No! ¡Tú eres aburrido!', 'No! _You_ are boring!', 'yes'], ['P', '', '*Estás aburrido*, or *eres aburrido*? It is the same word!', 'wow']] },
+    { class: [
+      ['T', 'You know the two verbs. *Ser* is the equals sign. *Estar* is "to stand". Today I give you a test that always helps: the ID card and the photo.', ['the ID card → *ser*', 'the photo → *estar*']],
+      ['T', 'This is the ID card of Pablo. It says what he is: his name, his country, his character. You can read it today or next year. That is *ser*: *Pablo es simpático*.', [['card', 'P', 'Es simpático', 'yes'], 'Pablo *es* simpático. | Pablo is nice.']],
+      ['T', 'And this is a photo of Pablo from today. It shows where he is, and how he is at this moment. That is *estar*: *Pablo está cansado*.', [['photo', 'P', 'Está cansado', 'sad'], 'Pablo *está* cansado. | Pablo is tired.']],
+      ['V?', 'So *ser* is forever, and *estar* is for a short time?'],
+      ['T', 'Many books say that. But it is a trap! Madrid never moves, and we say *Madrid está en España*. So do not ask "How long?". Ask: "What is it?" or "Where and how is it?"', ['- How long?', 'What is it? → *ser*', 'Where? How? → *estar*']],
+      ['T?', 'Try the test. My mother comes from Cádiz. Is that on her ID card, or in a photo of today?', undefined, [
+        ['On the card: *es de Cádiz*', 'Yes. The city where she was born is a part of her. It stays on the card.'],
+        ['In the photo: *está de Cádiz*', 'A photo shows where she is today. But the city where she was born is on her ID card.']], ['*Es* de Cádiz. | She is from Cádiz.', '*Está* en Madrid. | She is in Madrid.']],
+      ['T', 'Now the magic. Some words change their meaning. *Es aburrido* is on his card: he is boring. *Está aburrido* is in the photo: he is bored now.', ['*Es* aburrido. | He is boring.', '*Está* aburrido. | He is bored.']],
+      ['T?', '*Listo* means "clever" or "ready". The taxi is at the door. What do you ask your friend?', undefined, [
+        ['*¿Estás listo?*', 'Yes. "Ready" is a state of this moment. It is in the photo.'],
+        ['*¿Eres listo?*', 'That asks "Are you clever?" Your friend will look at you strangely!']], ['*Es* listo. | He is clever.', '*Está* listo. | He is ready.']],
+      ['A?', 'And in a restaurant? I hear *está rico* about the food.'],
+      ['T', 'Because you taste this plate, now: *está rico*, "it is delicious". But a person who *es rico* has a lot of money. That is on the card!', ['El pollo *está* rico. | The chicken is delicious.', 'Mi vecino *es* rico. | My neighbor is rich.']],
+      ['T', 'One last trap: the party. *La fiesta es en mi casa.* It is a place, but we use *ser*! Why? A party does not stand there like a table. It is an event. It happens.', ['La mesa *está* en mi casa. | It stands there.', 'La fiesta *es* en mi casa. | It happens there.']],
+      ['T?', 'So, a concert in the square, *la plaza*. Is a concert a thing or an event?', undefined, [
+        ['*El concierto es en la plaza.*', 'Yes. A concert happens. It is an event: *es*.'],
+        ['*El concierto está en la plaza.*', 'Does a concert stand there, like a table? No, it happens there.']], ['El concierto *es* en la plaza.', '= an event happens']],
+      ['T!', 'Write this down. The card says what it is: *ser*. The photo shows where and how it is: *estar*. An event happens: *ser*. Now you try it.', ['# Write this down', 'the card: what? → *ser*', 'the photo: where? how? → *estar*', 'an event → *ser*']]
+    ] },
+    { dial: [['Verb', ['ser', 'estar']], ['Word', ['aburrido', 'listo', 'malo']]], at: [0, 0],
+      show: (a, b) => { const w = ['aburrido', 'listo', 'malo'][b]; return [`Pablo *${a ? 'está' : 'es'}* ${w}.`, `Pablo is ${[['boring', 'clever', 'a bad person'], ['bored', 'ready', 'sick']][a][b]}.`, [a ? 'photo' : 'card', 'P', `${a ? 'Está' : 'Es'} ${w}`, [['bored', 'yes', 'no'], ['bored', 'yes', 'sad']][a][b]]]; },
+      goals: [
+        ['Pablo sits in a long class. Make "Pablo is bored".', [1, 0], 'A photo of this moment: *está aburrido*.', 'Is it on the card, or in the photo?'],
+        ['The taxi is here. Make "Pablo is ready".', [1, 1], '"Ready" is a state of this moment.', 'Stay in the photo.'],
+        ['He always has the best ideas. Make "Pablo is clever".', [0, 1], 'That is on his card: *es listo*. The same word, but a new meaning.', 'Card or photo?'],
+        ['He has a fever and stays in bed. Make "Pablo is sick".', [1, 2], 'In Spain, *está malo* is "he is sick". But *es malo* is "he is a bad person"!', 'A fever is a state.']
+      ] },
+    { ask: 'How is the omelette?', es: '¿Qué tal la tortilla?', who: 'W', o: [
+      ['*¡Está muy rica!*', 'You taste this one, now. That is the photo.', '¡Está muy rica!'],
+      ['*¡Es muy rica!*', 'That sounds as if the omelette has a lot of money. You taste it _now_: *está*.'],
+      ['*¡Hay muy rica!*', '*Hay* is "there is". You need a verb for the state.']] },
+    { ask: 'Where is the party?', es: '¿Dónde *es* la fiesta?', who: 'V', o: [
+      ['*Es en mi casa.*', 'A party happens. It is an event.', 'Es en mi casa.'],
+      ['*Está en mi casa.*', 'A table stands in your home. A party _happens_ there.'],
+      ['*Hay en mi casa.*', '*Hay* is for a new thing. Emma knows about the party.']] },
+    { ask: 'My mother is from Cádiz, but she is in Madrid this week.', who: 'P', o: [
+      ['*Es de Cádiz, pero está en Madrid.*', 'The card says "from Cádiz". The photo shows Madrid.', 'Es de Cádiz, pero está en Madrid.'],
+      ['*Está de Cádiz, pero es en Madrid.*', 'Turn it around! Which part is on the card?'],
+      ['*Es de Cádiz, pero es en Madrid.*', 'The first part is good. But a place now needs *estar*.']] },
+    { sum: [
+      ['What is the test?', 'The card says what it is: *ser*. The photo shows where and how it is: *estar*.'],
+      ['Why *Madrid está en España*? It never moves!', 'The time is not important. A place always needs *estar*.'],
+      ['What is the difference between *es aburrido* and *está aburrido*?', 'He is boring. He is bored.'],
+      ['Why *la fiesta es en mi casa*?', 'A party is an event. It happens.']] }
+  ]
+});
+Object.assign(WHY, {
+  gusta: [
+    { scene: [['L', '¿Te gusta el queso?', 'Do you like cheese?', 'ask'], ['A', 'Sí. ¡Y me gustan las gambas!', 'Yes. And I like shrimp!', 'yes'], ['L', '¡A mí también!', 'Me too!', 'yes'], ['A', '', 'Why not *yo gusto*? And why *gusta*, but then *gustan*?', 'ask']] },
+    { class: [
+      ['T', 'English says: "I like coffee". You are active, and the coffee does nothing. Spanish sees it the other way. The coffee does something to you: *me gusta el café*.', [['flow', 'coffee', [['A', 'yes']]], 'Me gusta el café. | Coffee pleases me.']],
+      ['T', 'One word at a time. *El café* is the boss: it does the action. *Gusta* means "it pleases". And *me* means "to me". So: coffee is pleasing to me.', ['me → to me', 'gust*a* → it pleases', 'el café → the boss']],
+      ['A?', 'So the coffee is active, and I only receive it?'],
+      ['T!', 'Exactly! And English has this too. Think of "it disgusts me". You do not disgust the food. The food disgusts you! It is the same root: *gusto* is "taste".', ['= It dis*gusts* me.', '*Me gusta.*']],
+      ['T?', 'Now there are many dogs: *los perros*. They please you. Who is the boss of the verb now?', ['el café → me gust*a*', 'los perros → me gust*?*'], [
+        ['The dogs, so *me gustan*', 'Yes. The dogs are many. So the verb gets its *n*, like all verbs with "they".'],
+        ['I am, so *me gusta*', 'You only receive it. Look at the active side: how many dogs are there?']], ['el café → me gust*a*', 'los perros → me gust*an*']],
+      ['T', 'And an action, like "to dance"? An action is always one idea. So it is always *gusta*: *me gusta bailar*. Also with two actions: *me gusta bailar y viajar*.', ['Me gust*a* bailar. | I like to dance.', 'Me gust*a* bailar y viajar.']],
+      ['V?', 'How do I say "you like" or "she likes"? Does the verb change?'],
+      ['T', 'No! The verb looks only at the thing. You change the small word at the start: *me, te, le, nos, os, les*. It shows who receives it.', ['*me* gusta → I like it', '*te* gusta → you like it', '*le* gusta → he, she likes it', '*nos* gusta → we like it', '*os* gusta → you all like it', '*les* gusta → they like it']],
+      ['T?', 'So how do you say "We like music"? Who is the boss?', undefined, [
+        ['*Nos gusta la música.*', 'Yes. Music is one thing: *gusta*. It pleases us: *nos*.'],
+        ['*Gustamos la música.*', 'Now _we_ are the boss, and we please the music! Turn it around.']], ['*Nos* gust*a* la música. | We like music.']],
+      ['A?', 'Why is it *el café* and *la música*? In English, I like coffee, without "the".'],
+      ['T', 'The boss of a Spanish sentence does not go out alone. It takes its *el* or *la* with it. *El café* is here all the coffee in the world.', ['- Me gusta café.', 'Me gusta *el* café.']],
+      ['T', 'And who is *le*? He or she? To make it clear, Spanish puts the name in front: *A Lucía le gusta bailar*. The name and the *le* both stay.', ['*A Lucía le* gusta bailar. | Lucía likes to dance.', '- Lucía gusta bailar.']],
+      ['T!', 'Write this down. The thing is the boss. One thing: *gusta*. Many things: *gustan*. And the small word shows who receives it. Now you try it.', ['# Write this down', 'el café → me gust*a*', 'los perros → me gust*an*', 'bailar → me gust*a*']]
+    ] },
+    { dial: ['who', ['Thing', ['coffee', 'churros', 'music']]], at: [0, 0],
+      show: (a, b, set) => [`${Up(['me', 'te', 'le', 'nos', 'os', 'les'][a])} gust*${b === 1 ? 'an' : 'a'}* ${['el café', 'los churros', 'la música'][b]}.`, `${Up(en6(a, 'like', 'likes', set))} ${['coffee', 'churros', 'music'][b]}.`, ['flow', ['coffee', 'churros', 'music'][b], (set || SETS[a]).slice(0, 3).map(x => [x, 'yes'])]],
+      goals: [
+        ['Make "I like churros".', [0, 1], 'The churros are many, and they are the boss. So: *gustan*.', 'Look at the end of the verb.'],
+        ['Now make "we like music".', [3, 2], 'Music is one thing: *gusta*. The people are in the small word: *nos*.', 'Take a friend. Does the verb look at you, or at the music?'],
+        ['Now "they like coffee".', [5, 0], 'There are many people, but the coffee is one thing. So it is still *gusta*.', 'Leave the group. Does the verb get an *n*?']
+      ] },
+    { ask: 'Do you like shrimp?', es: '¿Te gustan las gambas?', who: 'L', o: [
+      ['*Sí, me gustan.*', '*Me* is "to me". And the shrimp are many: *gustan*.', 'Sí, me gustan.'],
+      ['*Sí, te gustan.*', '*Te* is "to you". She asks about you. So you say "to me".'],
+      ['*Sí, gusto.*', 'Then you are the boss, and you please the shrimp! Turn it around.']] },
+    { ask: 'I love Madrid! The verb *encantar* works like *gustar*. How do I say it?', who: 'P', o: [
+      ['*Me encanta Madrid.*', 'Madrid enchants you. Madrid is the boss, and it is one city.', 'Me encanta Madrid.'],
+      ['*Yo encanto Madrid.*', 'That says that Pablo enchants the city. Who does the action?'],
+      ['*Me encantan Madrid.*', 'Madrid is only one city. So the verb needs no *n*.']] },
+    { ask: 'My friends like cheese. What is correct?', who: 'V', o: [
+      ['*A mis amigos les gusta el queso.*', '*Les* is "to them". The cheese is one thing: *gusta*.', 'A mis amigos les gusta el queso.'],
+      ['*Mis amigos gustan el queso.*', 'That says that the friends please the cheese!'],
+      ['*A mis amigos les gustan el queso.*', 'The friends are many. But the verb looks only at the cheese.']] },
+    { sum: [
+      ['Why *me gusta*, and not *yo gusto*?', 'The coffee does the action. It pleases me.'],
+      ['Why *me gustan los perros*?', 'The dogs are many, and they are the boss of the verb.'],
+      ['What does *nos* tell you in *nos gusta*?', 'Who receives it: we like it.'],
+      ['Why *el café*, with *el*?', 'The boss of the sentence does not go out alone.']] }
+  ],
+
+  dia: [
+    { scene: [['L', '¿A qué hora te levantas?', 'At what time do you get up?', 'ask'], ['A', 'Me levanto a las ocho.', 'I get up at eight.'], ['L', '¡Yo me levanto a las seis!', 'I get up at six!', 'wow'], ['A', '', 'What is this small *me*? And why did Lucía say *te*?', 'ask']] },
+    { class: [
+      ['T', 'Look at Lucía. She lifts a chair: *Lucía levanta la silla*. The action starts at the person, and it goes to the chair.', [['act', 'chair', [['L', '']]], 'Lucía levanta la silla. | Lucía lifts the chair.']],
+      ['T', 'Now the chair is gone. Lucía lifts herself! The action goes out, and it comes back to the same person: *Lucía se levanta*.', [['act', '', [['L', 'yes']]], 'Lucía *se* levanta. | Lucía gets up.']],
+      ['V?', 'So "to get up" is really "to lift yourself"?'],
+      ['T!', 'Exactly. English hides this. Spanish says it. *Me ducho*: I shower myself. *Me visto*: I dress myself. *Me acuesto*: I put myself to bed.', ['*me* ducho → I shower', '*me* visto → I get dressed', '*me* acuesto → I go to bed']],
+      ['T', 'The small word is a mirror. It shows the same person again: *me levanto, te levantas, se levanta*. Then *nos levantamos, os levantáis, se levantan*.', ['yo → *me* levanto', 'tú → *te* levantas', 'ella → *se* levanta', 'nosotros → *nos* levantamos', 'vosotros → *os* levantáis', 'ellos → *se* levantan']],
+      ['T?', 'So each sentence has two signs for one person. Which one is correct for "I get up"?', undefined, [
+        ['*Me levanto.*', 'Yes. *Me* and the *o* at the end are the same person: I.'],
+        ['*Se levanto.*', 'Look in the mirror. *Se* shows "she", but the *o* says "I". Two different people!']], ['*Me* levant*o*. | two signs, one person']],
+      ['A?', 'What happens if I forget the *me*?'],
+      ['T', 'Then we wait for a thing. *Levanto* alone is "I lift". What do you lift? A chair? A bag? Only the *me* brings the action back to you.', ['Levanto... ~¿qué?~ | I lift... what?', '*Me* levanto. | I get up.']],
+      ['V?', 'Where do I put the small word?'],
+      ['T', 'Before a verb with a person in it: *me ducho*. But a full verb can hold it at the end: *voy a ducharme*. The two places are easy to hear.', ['*Me* ducho. | before the verb', 'Voy a duchar*me*. | at the end of the full verb']],
+      ['T?', 'You are tired. The verb is *acostarse*. How do you say "I am going to go to bed"?', undefined, [
+        ['*Voy a acostarme.*', 'Yes. You speak about yourself. So the mirror shows *me*, also at the end.'],
+        ['*Voy a acostarse.*', '*Se* is the mirror for "she" or "he". But you stand in front of it!']], ['Voy a acostar*me*. | I am going to go to bed.']],
+      ['T', 'That is why your word list says *levantarse*. The *se* at the end is a sign: here, the action comes back. When you use the verb, the mirror changes with the person.', ['levantar → to lift', 'levantar*se* → to get up']],
+      ['T!', 'Write this down. The small word is a mirror. It must show the same person as the end of the verb. Now you try it.', ['# Write this down', '*me* levant*o* → I', '*te* levant*as* → you', '*nos* levant*amos* → we', '= two signs, one person']]
+    ] },
+    { dial: [['The action goes', ['to a chair', 'back']], 'who'], at: [0, 0],
+      show: (a, b, set) => { const f = red(conj('levantar', 'pres')[b], 'levant'); return [a ? `${Up(['me', 'te', 'se', 'nos', 'os', 'se'][b]).replace(/.+/, '*$&*')} ${f}.` : `${Up(f)} la silla.`, `${Up(en6(b, a ? 'get up' : 'lift the chair', a ? 'gets up' : 'lifts the chair', set))}.`, ['act', a ? '' : 'chair', (set || SETS[b]).slice(0, 3).map(x => [x, a ? 'yes' : ''])]]; },
+      goals: [
+        ['Make "I get up".', [1, 0], 'The action comes back to you. So the mirror is there: *me*.', 'Let the action come back.'],
+        ['Now make "we get up".', [1, 3], 'Two signs for "we": *nos* and *-amos*.', 'How many signs change?'],
+        ['Now "they lift the chair".', [0, 5], 'The action goes to the chair. So there is no mirror.', 'Do you need the small word here?'],
+        ['Now "you all get up". You speak to Pablo and Lucía.', [1, 4], 'Two signs for "you all": *os* and *-áis*.', 'Look at both red parts.']
+      ] },
+    { dial: [['Start', ['now', 'a plan', 'a must']], ['Person', ['I', 'you', 'we']]], at: [0, 0],
+      show: (a, b) => { const p = ['me', 'te', 'nos'][b], i = [0, 1, 3][b], en = ['I', 'You', 'We'][b]; return [a ? `${Up(conj(a === 1 ? 'ir' : 'tener', 'pres')[i])} ${a === 1 ? 'a' : 'que'} duchar*${p}*.` : `*${Up(p)}* ${conj('duchar', 'pres')[i]}.`, `${en} ${a === 0 ? 'shower' : a === 1 ? `${b ? 'are' : 'am'} going to shower` : 'have to shower'}.`]; },
+      goals: [
+        ['Say your plan: "I am going to shower".', [1, 0], 'The full verb holds the small word at its end: *ducharme*.', 'Where does the *me* go?'],
+        ['Now tell a friend: "you have to shower".', [2, 1], '*Tienes* is "you". So the mirror is *te*: *ducharte*.', 'Change the start and the person.']
+      ] },
+    { ask: 'I go to bed at eleven. And you?', es: '¿A qué hora *te* acuest*as*?', who: 'C', o: [
+      ['*Me acuesto a las doce.*', 'She says *te*, and you answer with *me*.', 'Me acuesto a las doce.'],
+      ['*Te acuesto a las doce.*', 'That says "I put _you_ to bed at twelve". Carmen laughs!'],
+      ['*Acuesto a las doce.*', 'You put _who_ to bed? You need the mirror: *me*.']] },
+    { ask: 'Lucía and I get dressed. *Vestirse* is a verb that changes: *me visto*. How do we say it?', who: 'V', o: [
+      ['*Nos vestimos.*', 'The beat is on *ti*, so the *e* rests. And *nos* goes with *-imos*.', 'Nos vestimos.'],
+      ['*Nos vistimos.*', 'Clap it: ves-TI-mos. The *e* has no beat, so it does not change.'],
+      ['*Se vestimos.*', '*Se* is "she" or "they". With *-imos*, the mirror is *nos*.']] },
+    { ask: 'On Sundays, I wash my car. Do I need a *me*?', who: 'P', o: [
+      ['No: *lavo el coche*', 'The action goes to the car. It does not come back.', 'Los domingos lavo el coche.'],
+      ['Yes: *me lavo*', 'That says "I wash myself". Pablo is clean, but the car is still dirty!']] },
+    { sum: [
+      ['What does the small *me* do?', 'It brings the action back to the same person.'],
+      ['What is the difference between *levanto* and *me levanto*?', 'I lift a thing. I get up.'],
+      ['Why is *se levanto* not possible?', 'The two signs must show one person: *me levanto*, *se levanta*.'],
+      ['Where is the small word in *voy a ducharme*?', 'At the end of the full verb.']] }
+  ],
+
+  lola: [
+    { scene: [['L', '¿Quién paga la cuenta?', 'Who pays the check?', 'ask'], ['A', 'Yo la pago.', 'I pay it.', 'yes'], ['L', '¿Y los churros? ¿Los pagas tú?', 'And the churros? Do you pay for them?', 'wow'], ['A', '', 'First *la*, then *los*. And they stand before the verb! Why?', 'ask']] },
+    { class: [
+      ['T', 'Listen to this. "Where is the book? I read the book. Give me the book!" That is boring. So English uses a small word: "it". Today we learn the Spanish "it".', ['= I read the book.', '= I read *it*.']],
+      ['T', 'Spanish has two words for "it", because there are two families of nouns. *El libro* becomes *lo*. *La cuenta* becomes *la*.', ['el libro → *lo*', 'la cuenta → *la*']],
+      ['T?', 'And if there are many? Think of *los billetes*, the tickets. What is the small word?', undefined, [
+        ['*los*', 'Yes. The small word copies the family and the number. So *las llaves* become *las*.'],
+        ['*lo*', '*Lo* is for only one thing. How many tickets are there?']], ['el libro → *lo*', 'la cuenta → *la*', 'los billetes → *los*', 'las llaves → *las*']],
+      ['V?', 'Wait. *La*, *los* and *las* also mean "the"!'],
+      ['T', 'Good eyes. They are old brothers with two jobs. Before a noun, *la* is "the": *la cuenta*. Before a verb, *la* is "it": *la pago*. So look at the next word.', ['*la* cuenta | before a noun: the check', '*la* pago | before a verb: I pay it']],
+      ['A?', 'But why does it stand _before_ the verb? In English, it is after: I pay it.'],
+      ['T', 'Because this word is weak. It never has the beat. It cannot stand alone, so it leans on the front of the verb. Say it like one word: *la pago*.', ['- Pago la.', '*La* pago. | I pay it.']],
+      ['T', 'With a full verb, it can lean on the end: *quiero probarlo*. Do you remember *voy a ducharme*? It is the same rule. *Lo quiero probar* is correct too.', ['Quiero probar*lo*. | I want to try it.', '*Lo* quiero probar. | the same']],
+      ['T?', 'A friend asks: *¿Tienes las llaves?* "Do you have the keys?" What do you answer?', ['¿Tienes las llaves?'], [
+        ['*Sí, las tengo.*', 'Yes. The keys are feminine and many: *las*. And it leans on the front.'],
+        ['*Sí, lo tengo.*', '*Lo* is for one masculine thing. Look at the noun: *las llaves*.']], ['+', 'Sí, *las* tengo. | Yes, I have them.']],
+      ['T', 'Now a new question. Not "what?", but "to whom?". I give a book to Pablo. The book is the thing. Pablo receives it. For the person who receives, we use *le*.', ['*Le* doy un libro. | I give him a book.', 'the thing → *lo, la*', 'the receiver → *le*']],
+      ['V?', 'And *me* and *te*? Which group are they in?'],
+      ['T', 'Both! *Me ves* is "you see me". *Me das el pan* is "you give me the bread". With "me" and "you", one word does the two jobs. That is easier for you.', ['*Me* ves. | You see me.', '*Me* das el pan. | You give me the bread.']],
+      ['T!', 'Write this down. The small word copies the noun, and it leans on the verb. For the person who receives, use *le*. Now you try it.', ['# Write this down', 'el libro → *lo* leo', 'la cuenta → *la* pago', 'las llaves → *las* tengo', 'to Pablo → *le* doy...']]
+    ] },
+    { dial: [['Thing', ['book', 'check', 'keys', 'churros']], ['Say', ['the name', 'it, them']]], at: [0, 0],
+      show: (a, b) => { const n = ['el libro', 'la cuenta', 'las llaves', 'los churros'][a]; return [b ? `*${['Lo', 'La', 'Las', 'Los'][a]}* quiero.` : `Quiero ${n.replace(/^\w+/, '*$&*')}.`, `I want ${b ? a < 2 ? 'it' : 'them' : ['the book', 'the check', 'the keys', 'the churros'][a]}.`, ['things', ['book', 'bill', 'key', 'churros'][a], a === 2 ? 2 : 1]]; },
+      goals: [
+        ['Do not say "the book" again. Say "it".', [0, 1], '*El libro* becomes *lo*. And it jumps to the front.', 'Two things happen. Do you see both?'],
+        ['Now you want the check. Say "it".', [1, 1], '*La cuenta* is feminine. So "it" is *la*.', 'Which family is *la cuenta*?'],
+        ['Now you want the keys. Say "them".', [2, 1], 'Feminine and many: *las*.', 'How many keys are there?'],
+        ['And now the churros. Say "them".', [3, 1], 'Masculine and many: *los*.', 'Which family is it now?']
+      ] },
+    { ask: 'Do you want to try the paella?', es: '¿Quieres probar la paella?', who: 'W', o: [
+      ['*Sí, quiero probarla.*', '*La paella* becomes *la*. The full verb holds it at the end.', 'Sí, quiero probarla.'],
+      ['*Sí, quiero probarlo.*', '*Lo* is masculine. Look at the noun: *la paella*.'],
+      ['*Sí, quiero la probar.*', 'It cannot lean on this side of a full verb. Say *la quiero probar* or *quiero probarla*.']] },
+    { ask: 'I write a message to my mother. Which small word is for her?', who: 'L', o: [
+      ['*Le escribo un mensaje.*', 'She receives the message: *le*.', 'Le escribo un mensaje.'],
+      ['*La escribo un mensaje.*', '*La* is the thing that you write. But your mother _receives_ it.'],
+      ['*Lo escribo un mensaje.*', '*Lo* is a thing too. You need the word for the person who receives.']] },
+    { ask: 'I read this: *La compro.* Is *la* here "the" or "it"?', who: 'V', o: [
+      ['It is "it"', 'The next word is a verb. So *la* is a thing that you buy.', 'La compro.'],
+      ['It is "the"', '"The" needs a noun after it. *Compro* is a verb.']] },
+    { sum: [
+      ['Why are there four words for "it" and "them"?', 'They copy the noun: its family and its number.'],
+      ['How do you know if *la* is "the" or "it"?', 'Look at the next word. Before a verb, it is "it".'],
+      ['Why does it stand before the verb?', 'It is weak, so it leans on the verb.'],
+      ['When do you use *le*?', 'For the person who receives. In Madrid, you also hear *le veo*, "I see him". That is accepted for a man.']] }
+  ],
+
+  haz: [
+    { scene: [['A', 'Perdona, ¿dónde está la plaza?', 'Excuse me, where is the square?', 'ask'], ['C', 'Sigue todo recto y gira a la derecha.', 'Go straight ahead and turn right.'], ['C', '¡Ven! ¡Mira el plano!', 'Come! Look at the map!', 'yes'], ['A', '', '*Sigue, gira, ven, mira.* What happened to these verbs?', 'ask']] },
+    { class: [
+      ['T', 'A command must be short and fast. "Look! Wait! Come!" English throws the word "you" away. Spanish throws something away too. Let us see what.', ['= ~You~ look!', '*¡Mira!*']],
+      ['T', 'We start with *tú miras*, "you look". Take away the *tú*. Then take away the *s*. The rest is the command: *¡mira!*', ['tú mira*s* | you look', '*¡Mira!* | Look!']],
+      ['T?', 'Now you do it. *Esperar* is "to wait": *tú esperas*. What is the command?', ['tú espera*s* | you wait'], [
+        ['*¡Espera!*', 'Yes. The *s* is gone, and the command is ready.'],
+        ['*¡Espero!*', '*Espero* is "I wait". Start with *tú esperas*, and cut only the last letter.']], ['+', '*¡Espera!* | Wait!']],
+      ['V?', '*Mira* is also "he looks". How do people know?'],
+      ['T', 'The situation tells them, and the voice. Your friend stands in front of you, and you say *¡mira!* That can only be a command.', ['Ana mira el plano. | Ana looks at the map.', '*¡Mira* el plano! | Look at the map!']],
+      ['T', 'The verbs that change inside also change here, because the beat is on the vowel. *Tú sigues* gives *sigue*. *Tú cierras* gives *cierra*.', ['tú sigue*s* → *¡sigue!*', 'tú cierra*s* → *¡cierra!*']],
+      ['A?', 'But Carmen said *ven*, not *viene*.'],
+      ['T', 'The most used commands lost even more. People said them so often that the end fell off. There are only eight: *ven, ten, pon, sal*, and *haz, di, ve, sé*.', ['*ven, ten, pon, sal*', '= come, have, put, go out', '*haz, di, ve, sé*', '= do, say, go, be']],
+      ['T?', 'Your friend is at the door. You want to say "Come here!" Which one is it?', undefined, [
+        ['*¡Ven aquí!*', 'Yes. *Ven* is one of the short eight.'],
+        ['*¡Viene aquí!*', 'That is "She comes here". The command lost its end. It is very short.']], ['*¡Ven* aquí! | Come here!']],
+      ['T', 'Do you remember the weak words, like *me*? After a command, they lean on the end: *dime*, "tell me". *Dame*, "give me". A command is strong. It wants to be first.', ['di + me → *dime*', 'da + me → *dame*', 'levanta + te → *levántate*']],
+      ['V?', 'Why does *levántate* have an accent? *Levanta* has none.'],
+      ['T', 'The beat must stay in its place: *van*. But the word is longer now. Without the accent, you would read the beat in the wrong place. So we mark it.', [['beat', 'levanta'], ['beat', 'levántate']]],
+      ['T', 'Is a command rude? In Spain, it is normal. In a bar, people say *ponme un café, por favor*. A smile and *por favor* make it nice.', ['*Ponme* un café, por favor.', '= A coffee for me, please.']],
+      ['T!', 'Write this down. Take the *tú* form, and cut the *s*. Learn the short eight. The weak words lean on the end. Now you try it.', ['# Write this down', 'tú mira*s* → *¡mira!*', '*ven, ten, pon, sal*', '*haz, di, ve, sé*', 'di + me → *dime*']]
+    ] },
+    { dial: [['Verb', ['mirar', 'seguir', 'venir', 'hacer']], ['Say', ['tú...', 'command']]], at: [0, 0],
+      show: (a, b) => { const v = ['mirar', 'seguir', 'venir', 'hacer'][a]; return [b ? `*¡${Up(conj(v, 'imp')[1])}${a === 3 ? 'lo' : ''}!*` : `Tú ${a === 3 ? 'lo ' : ''}${conj(v, 'pres')[1].replace(/s$/, '*s*')}.`, b ? ['Look!', 'Go on!', 'Come!', 'Do it!'][a] : ['You look.', 'You go on.', 'You come.', 'You do it.'][a]]; },
+      goals: [
+        ['Make a command: "Look!"', [0, 1], 'Only the *s* is gone: *¡mira!*', 'Which letter goes away?'],
+        ['Now "Go on!"', [1, 1], '*Sigues* gives *sigue*. The *i* stays, because the beat is on it.', 'Is it the same trick?'],
+        ['Now "Come!"', [2, 1], '*Vienes* gives *ven*. This is one of the short eight.', 'Is it still the same trick?'],
+        ['And "Do it!"', [3, 1], '*Haz* is short too. And *lo*, "it", leans on the end: *hazlo*.', 'One more of the short eight.']
+      ] },
+    { ask: 'I am lost! How do I get to the metro?', en: 'Tell her: go straight ahead, and then turn left.', who: 'V', o: [
+      ['*Sigue todo recto y gira a la izquierda.*', 'Two commands: *sigue* and *gira*.', 'Sigue todo recto y gira a la izquierda.'],
+      ['*Sigo todo recto y giro a la izquierda.*', 'That is "I go on, and I turn". But Emma must walk, not you.'],
+      ['*Seguir todo recto y girar a la izquierda.*', 'The full verb is only the name of the action. Emma needs a command.']] },
+    { ask: 'You want to know the truth, *la verdad*. What do you say to me?', who: 'L', o: [
+      ['*¡Dime la verdad!*', '*Di* and *me*. The weak word leans on the end.', '¡Dime la verdad!'],
+      ['*¡Me di la verdad!*', 'A command wants to be first. Put the *me* at the end.'],
+      ['*¡Dices la verdad!*', 'That is "You tell the truth". It is not a command.']] },
+    { ask: 'Good morning! What can I get you?', who: 'W', o: [
+      ['*Ponme un café, por favor.*', '*Pon* and *me*. In a bar in Spain, this is normal and friendly.', 'Ponme un café, por favor.'],
+      ['*Pongo un café, por favor.*', 'That says that _you_ make the coffee. The waiter gives you his apron!'],
+      ['*Pone un café, por favor.*', '*Poner* is in the short eight. The command lost its end: *pon*.']] },
+    { sum: [
+      ['How do you make a command for a friend?', 'Take the *tú* form, and cut the *s*: *miras*, *¡mira!*'],
+      ['Why is it *ven*, and not *viene*?', 'People use it so often that the end fell off. There are eight like this.'],
+      ['Where does *me* go in "tell me"?', 'At the end: *dime*. The command comes first.'],
+      ['Why does *levántate* have an accent?', 'The word is longer, but the beat stays in its place.']] }
+  ],
+
+  hoy: [
+    { scene: [['L', '¿Qué has hecho hoy?', 'What have you done today?', 'ask'], ['A', 'He comido con Pablo.', 'I have eaten with Pablo.', 'yes'], ['L', 'Yo todavía no he comido.', 'I have not eaten yet.', 'sad'], ['A', '', 'What is *he*? And why do we both say *comido*?', 'ask']] },
+    { class: [
+      ['T', 'Today we go into the past. The first past tense is easy for you, because English has the same one: "I have eaten". In Spanish, that is *he comido*.', ['he → have', 'comido → eaten', '*He comido.* | I have eaten.']],
+      ['A?', 'But "I have" is *tengo*!'],
+      ['T', 'Spanish has two verbs for "have". *Tener* holds a thing: *tengo un libro*. *Haber* holds no thing. It is only a helper. It opens the door to the past.', ['*Tengo* un libro. | I have a book.', '*He* comprado un libro. | I have bought a book.']],
+      ['T', 'The helper shows the person: *he, has, ha, hemos, habéis, han*. Look at the ends. Your old friends are there again.', ['yo → he', 'tú → ha*s*', 'ella → ha', 'nosotros → he*mos*', 'vosotros → hab*éis*', 'ellos → ha*n*']],
+      ['T', 'The second word is the finished action. Verbs with *-ar* take *-ado*: *hablado*. Verbs with *-er* and *-ir* take *-ido*: *comido, vivido*.', ['habl*ar* → habl*ado*', 'com*er* → com*ido*', 'viv*ir* → viv*ido*']],
+      ['T?', 'Now think. Ana and Eva have eaten. They are two women. Does *comido* change?', undefined, [
+        ['No: *han comido*', 'Right. The helper already shows the people. The second word shows only the action, so it never changes.'],
+        ['Yes: *han comidas*', 'The helper *han* already says "they". The second word has only one job: the action.']], ['Ana y Eva *han* comid*o*. | They have eaten.']],
+      ['V?', 'And when do I use this past?'],
+      ['T', 'Think of time as a box. Today is not finished, so the box is open. All that you did today is still in the open box: *hoy he comido paella*.', [['box', false, 'hoy'], 'Hoy *he comido* paella.']],
+      ['T', 'But yesterday is finished. That box is closed. For a closed box, Spain uses a different past tense: *ayer comí paella*. We learn it in the next lecture.', [['box', true, 'ayer'], 'Ayer *comí* paella.']],
+      ['T?', '*Esta semana* means "this week". Is the box open or closed?', undefined, [
+        ['Open: *esta semana he trabajado*', 'Yes. The week still goes on. So you use the helper.'],
+        ['Closed: *esta semana trabajé*', 'Look at the calendar. Is this week finished? No. So the box is still open.']], [['box', false, 'esta semana'], 'Esta semana *he trabajado*.']],
+      ['A?', 'Do they say it like this in all countries?'],
+      ['T', 'Good question. In Mexico, people often say *hoy comí*. In Madrid, you hear *hoy he comido*. So with the helper, you sound like a person from Madrid.', ['Madrid → hoy *he comido*', 'Mexico → hoy *comí*']],
+      ['T', 'Some old verbs have a short form: *hecho, visto, dicho, escrito*. English does it too: done, seen, said. They are few, and you will use them all the time.', ['hacer → *hecho*', 'ver → *visto*', 'decir → *dicho*', 'escribir → *escrito*']],
+      ['T!', 'Write this down. A helper and a finished action. The helper changes, and the action does not. Use it for an open box. Now you try it.', ['# Write this down', 'he, has, ha + *-ado, -ido*', 'hoy, esta semana → the box is open', 'ayer → the box is closed']]
+    ] },
+    { dial: ['who', ['Verb', ['hablar', 'comer', 'hacer']]], at: [0, 0],
+      show: (a, b, set) => { const v = ['hablar', 'comer', 'hacer'][b], [h, d] = conj(v, 'perf')[a].split(' '); return [b === 2 ? `Lo *${h}* ${d}.` : `*${Up(h)}* ${d}.`, `${Up(en6(a, 'have', 'has', set))} ${['spoken', 'eaten', 'done it'][b]}.`]; },
+      goals: [
+        ['Make "we have spoken".', [3, 0], 'Only the helper changed: *hemos*. The word *hablado* stays the same.', 'Take a friend. Which word changes?'],
+        ['Now make "they have eaten".', [5, 1], '*Han* is "they". An *-er* verb takes *-ido*: *comido*.', 'Leave the group. Then change the verb.'],
+        ['Now "you have done it". You speak to Pablo.', [1, 2], '*Hecho* is one of the old short forms. It does not change either.', 'Only Pablo is there.']
+      ] },
+    { dial: [['When', ['today', 'yesterday', 'this week']]], at: [0],
+      show: a => [['Hoy *he comido* paella.', 'Ayer *comí* paella.', 'Esta semana *he comido* paella.'][a], ['Today I have eaten paella.', 'Yesterday I ate paella.', 'This week I have eaten paella.'][a], ['box', a === 1, ['hoy', 'ayer', 'esta semana'][a]]],
+      goals: [
+        ['Close the box. Go to yesterday.', [1], 'The day is finished. So the tense changes: *comí*. That is the next lecture.', 'What happens to the verb?'],
+        ['Open it again: this week.', [2], 'The week still goes on. So the helper is back: *he comido*.', 'Find a time that is not finished.']
+      ] },
+    { ask: 'Did you see Pablo today?', es: '¿*Has visto* a Pablo hoy?', who: 'L', o: [
+      ['*Sí, he visto a Pablo.*', '*Ver* has the short form *visto*. And she asks *has*, so you answer *he*.', 'Sí, he visto a Pablo.'],
+      ['*Sí, he veído a Pablo.*', 'Your rule is good! But *ver* is one of the old short verbs: *visto*.'],
+      ['*Sí, tengo visto a Pablo.*', '*Tener* holds a thing. Here you need the helper: *he*.']] },
+    { ask: 'It is three o’clock! You did not eat yet.', es: '¿*Has comido* ya?', who: 'C', o: [
+      ['*No, todavía no he comido.*', 'The *no* stands before the helper. The two words stay together.', 'No, todavía no he comido.'],
+      ['*No, todavía he no comido.*', 'No word can stand between *he* and *comido*. They hold hands.'],
+      ['*No, todavía no he comida.*', 'The second word never changes: *comido*. (*La comida* is the food!)']] },
+    { ask: 'What about *este año*, "this year"? Is that box open?', who: 'V', o: [
+      ['Yes: *este año he viajado mucho*', 'The year still goes on. The box is open.', 'Este año he viajado mucho.'],
+      ['No: *este año viajé mucho*', 'It is closed only with *el año pasado*, "last year". This year still goes on.']] },
+    { sum: [
+      ['Why *he comido*, and not *tengo comido*?', '*Tener* holds a thing. *Haber* is the helper for the past.'],
+      ['Why does *comido* never change?', 'The helper already shows the person.'],
+      ['What is the open box?', 'A time that is not finished: *hoy, esta semana, este año*.'],
+      ['What are the short forms of *hacer* and *ver*?', '*Hecho* and *visto*.']] }
+  ]
+});
+Object.assign(WHY, {
+  pasa: [
+    { scene: [['P', '¡Anoche Lucía llegó a las tres!', 'Last night, Lucía arrived at three!', 'wow'], ['A', 'Yo llegué a las once.', 'I arrived at eleven.'], ['P', '¿Y cenaste?', 'And did you have dinner?', 'ask'], ['A', '', '*Llegó, llegué, cenaste.* What is this tense? And why the accents?', 'ask']] },
+    { class: [
+      ['T', 'Today you get the most important past tense: the preterite. Do not be afraid of the name. It only says two things: it happened, and it is finished.', [['rail', '', [[50, 'llegó']]], 'Lucía llegó anoche. | Lucía arrived last night.']],
+      ['T', 'Think of a metro line. Each verb in the preterite is a stop. The train comes, it stops, and that is over. Then comes the next stop. *Llegó, cenó, llamó.*', [['rail', '', [[18, 'llegó'], [50, 'cenó'], [82, 'llamó']]], '*Llegó, cenó, llamó.* | She arrived, had dinner, and called.']],
+      ['V?', 'But I know *ha llegado* too. What is the difference?'],
+      ['T', 'Remember the box. Today is open: *hoy ha llegado*. Yesterday is closed: *ayer llegó*. A closed box needs the preterite. That is all.', ['hoy → ha llegado', 'ayer → *llegó*']],
+      ['T', 'Now we build it. Take off *-ar*, and add the new ends: *hablé, hablaste, habló, hablamos, hablasteis, hablaron*.', ['yo → habl*é*', 'tú → habl*aste*', 'ella → habl*ó*', 'nosotros → habl*amos*', 'vosotros → habl*asteis*', 'ellos → habl*aron*']],
+      ['A?', 'Why do *hablé* and *habló* have an accent?'],
+      ['T', 'Because the beat is the only difference! Clap: *hablo*. The beat is at the start: "I speak", now. Clap: *habló*. The beat is at the end: "she spoke", and it is over.', [['beat', 'hablo'], '= I speak', ['beat', 'habló'], '= she spoke']],
+      ['T?', 'So look at the accent. You read *Compró el pan.* What does it say?', ['Compr*ó* el pan.'], [
+        ['She bought the bread.', 'Yes. The beat is at the end: it is finished, and somebody else did it.'],
+        ['I buy the bread.', 'That is *compro*, with the beat at the start. Here the beat is at the end.']], ['compro → I buy', 'compr*ó* → she bought']],
+      ['V?', '*Hablamos* is the same in the present and in the past!'],
+      ['T', 'True. *Hablamos* is "we speak" and "we spoke". The other words tell you the time. English has the same thing: "I put" can be today or yesterday.', ['hoy *hablamos* → we speak', 'ayer *hablamos* → we spoke']],
+      ['T', 'Now a puzzle: *llegar*, but *llegué*. Why is there a *u*? Before an *e*, the letter *g* has a different sound, like a strong "h". The *u* protects the old sound. You do not say it.', ['- llegé', 'lle*gué* | the u protects the g']],
+      ['T?', 'The same thing happens with *buscar*. Before an *e*, the *c* loses its "k" sound. So how do you write "I looked for"?', ['bus*c*ar | with a "k" sound'], [
+        ['*busqué*', 'Yes. *Qu* keeps the "k" sound. The ear is the boss, and the letters follow.'],
+        ['*buscé*', 'In Madrid, that sounds like "bus-thay". The "k" is lost. Which letters keep it?']], ['llegar → lle*gué*', 'buscar → bus*qué*', 'empezar → empe*cé*']],
+      ['T', 'How do you know that the box is closed? Look for these words: *ayer, anoche, la semana pasada, hace dos días*. When you see one, the train made a stop.', ['*ayer* | yesterday', '*anoche* | last night', 'la semana *pasada* | last week', '*hace* dos días | two days ago']],
+      ['T!', 'Write this down. A stop on the line, finished: the preterite. The beat is at the end, because the action ended. Now you try it.', ['# Write this down', 'a stop, finished → preterite', 'I → habl*é*', 'you → habl*aste*', 'she, he → habl*ó*']]
+    ] },
+    { dial: ['who', ['When', ['hoy', 'ayer']]], at: [0, 0],
+      show: (a, b, set) => { const f = conj('hablar', b ? 'pret' : 'pres')[a]; return [`${b ? 'Ayer' : 'Hoy'} ${red(f, 'habl')} con Ana.`, `${b ? 'Yesterday' : 'Today'} ${en6(a, b ? 'spoke' : 'speak', b ? 'spoke' : 'speaks', set)} with Ana.`, ['beat', f]]; },
+      goals: [
+        ['Go to yesterday: "I spoke".', [0, 1], 'The beat jumped to the end: *hablé*.', 'Watch the big red part.'],
+        ['Now "she spoke".', [2, 1], '*Habló*. The same letters as *hablo*, but the beat is at the end.', 'Tap Emma only.'],
+        ['Go back to today: "I speak".', [0, 0], '*Hablo*, *habló*. One beat makes the difference between you and her, now and then.', 'Where is the beat now?'],
+        ['Now "they spoke", yesterday.', [5, 1], '*Hablaron*. The *n* is still the sign of "they".', 'Which old sign do you see at the end?']
+      ] },
+    { dial: [['Verb', ['llegar', 'buscar', 'empezar']], ['Who?', ['yo', 'ella']]], at: [0, 1],
+      show: (a, b) => { const v = ['llegar', 'buscar', 'empezar'][a], f = conj(v, 'pret')[b ? 2 : 0]; return [b ? red(f, v.slice(0, -2)) : f.replace(/(gu|qu|c)é$/, '*$1*é'), `${b ? 'she' : 'I'} ${['arrived', 'looked for', 'started'][a]}`]; },
+      goals: [
+        ['Make "I arrived".', [0, 0], 'The *u* protects the sound of the *g*. You do not say the *u*.', 'What comes in before the *é*?'],
+        ['Now "I started".', [2, 0], 'Spanish does not like *z* before *e*. The *c* has the same sound: *empecé*.', 'What happens to the *z*?'],
+        ['Now "she looked for".', [1, 1], 'Before an *o*, the *c* is safe. So nothing changes: *buscó*.', 'Does the *c* change here?']
+      ] },
+    { ask: 'What did you buy yesterday?', es: '¿Qué compr*aste* ayer?', who: 'P', o: [
+      ['*Compré un libro.*', 'He asks with *-aste*, "you". You answer with *-é*, "I".', 'Compré un libro.'],
+      ['*Compró un libro.*', 'That is "she" or "he". You speak about yourself.'],
+      ['*Compro un libro.*', 'That is now. But *ayer* is a closed box.']] },
+    { ask: 'Today I have arrived late: *Hoy he llegado tarde*. And yesterday?', who: 'L', o: [
+      ['*Ayer llegué a las ocho.*', '*Ayer* is a closed box. So you need the preterite.', 'Ayer llegué a las ocho.'],
+      ['*Ayer he llegado a las ocho.*', 'The helper *he* is for an open box. Is yesterday open?'],
+      ['*Ayer llego a las ocho.*', 'That is the present. The beat must go to the end.']] },
+    { ask: 'Which sentence is a stop on the line?', who: 'V', o: [
+      ['*Anoche Pablo llamó.*', 'He called one time, and it is over.', 'Anoche Pablo llamó.'],
+      ['*Pablo llama todos los días.*', 'That goes on, day after day. The train does not stop.'],
+      ['*Pablo va a llamar.*', 'That is a plan. The train is not there yet.']] },
+    { sum: [
+      ['What does the preterite tell you?', 'It happened, and it is finished: a stop on the line.'],
+      ['Why does *habló* have an accent?', 'The beat is at the end. Without it, *hablo* is "I speak".'],
+      ['Why *llegué*, with a *u*?', 'The *u* protects the sound of the *g*.'],
+      ['*Hoy he llegado*, but *ayer llegué*. Why?', 'Today is an open box. Yesterday is closed.']] }
+  ],
+
+  paser: [
+    { scene: [['L', '¿Comiste bien ayer?', 'Did you eat well yesterday?', 'ask'], ['A', 'Sí, comí paella.', 'Yes, I ate paella.', 'yes'], ['L', 'Pablo pidió tres platos… ¡y no durmió!', 'Pablo ordered three plates... and he did not sleep!', 'wow'], ['A', '', 'I know *dormir*. So why is it *durmió*, with a *u*?', 'ask']] },
+    { class: [
+      ['T', 'Last time, we had *hablé* and *habló*. Today: the same tense, but for verbs with *-er* and *-ir*. The idea is the same. It is a stop on the line.', [['rail', '', [[30, 'comí'], [70, 'salí']]], '*Comí* y *salí*. | I ate, and I went out.']],
+      ['T', 'I have good news. The two families share one set of ends. Listen: *comí, comiste, comió, comimos, comisteis, comieron*.', ['yo → com*í*', 'tú → com*iste*', 'ella → com*ió*', 'nosotros → com*imos*', 'vosotros → com*isteis*', 'ellos → com*ieron*']],
+      ['V?', 'It looks like the *-ar* set. But there is an *i* everywhere.'],
+      ['T!', 'Yes! Put them side by side: *hablaste, comiste*. *Hablaron, comieron*. The *a* became an *i*. And the beat is still at the end.', ['habl*aste* ; com*iste*', 'habl*ó* ; com*ió*', 'habl*aron* ; com*ieron*']],
+      ['T?', '*Abrir* is "to open". How do you say "She opened the door"?', undefined, [
+        ['*Abrió la puerta.*', 'Yes. *-ió* is "she" or "he". The beat is at the end.'],
+        ['*Abrí la puerta.*', 'That is "_I_ opened the door". You need the end for "she".']], ['Abr*ió* la puerta. | She opened the door.']],
+      ['A?', 'Are "we eat" and "we ate" the same again?'],
+      ['T', '*Comemos* is now, and *comimos* is the past. You hear the difference. But *vivimos* is both, because this verb always has an *i*. Then a word like *ayer* helps you.', ['now ; past', 'com*e*mos ; com*i*mos', 'viv*i*mos ; viv*i*mos']],
+      ['V?', 'And why *durmió*? The verb is *dormir*, with an *o*.'],
+      ['T', 'This is about your mouth. Say *ió*. Your mouth is almost closed. The *o* comes just before it, and your mouth closes too early. So the *o* becomes a *u*: *durmió*.', ['- dormió', 'd*u*rmió, d*u*rmieron']],
+      ['T', 'The same thing happens in *pedir*. The *e* closes to an *i*: *pidió, pidieron*. It happens only in *-ir* verbs, and only before *ió* and *ie*. *Yo pedí* is normal.', ['yo → pedí', 'ella → p*i*dió', 'ellos → p*i*dieron']],
+      ['T?', 'So what about "I slept badly"? Is there an *ió* in this form?', undefined, [
+        ['No: *dormí mal*', 'Right. Only an *í*. So the *o* is safe.'],
+        ['Yes: *durmí mal*', 'Say the end slowly: *mí*. There is no *ió*. So the *o* does not close.']], ['yo → dormí', 'ella → d*u*rm*ió*']],
+      ['T', 'The last puzzle: *leer*, "to read". You expect *leió*. But between two vowels, a weak *i* becomes a *y*: *leyó*. Say the two forms. You hear almost no difference.', ['- leió', 'le*y*ó, le*y*eron']],
+      ['T!', 'Write this down. One set for two families. In *-ir* verbs, the end *ió* closes the vowel before it. Now you try it.', ['# Write this down', 'I → com*í*', 'you → com*iste*', 'she, he → com*ió*', '-ir → p*i*dió, d*u*rmió']]
+    ] },
+    { dial: ['who', ['Verb', ['comer', 'dormir', 'pedir']]], at: [0, 0],
+      show: (a, b, set) => { const f = conj(['comer', 'dormir', 'pedir'][b], 'pret')[a], low = b && [2, 5].includes(a); return [low ? f.replace(/^(.)(.)/, '$1*$2*') : red(f, ['com', 'dorm', 'ped'][b]), en6(a, ['ate', 'slept', 'ordered'][b], ['ate', 'slept', 'ordered'][b], set), ['beat', f]]; },
+      goals: [
+        ['Make "she ate".', [2, 0], '*Comió*. An *-er* verb never closes its vowel.', 'Tap Emma only.'],
+        ['Now "she slept".', [2, 1], 'The *ió* closes the *o* to a *u*: *durmió*.', 'Look at the first vowel.'],
+        ['Now "we slept".', [3, 1], 'There is no *ió* here. So the *o* is safe: *dormimos*.', 'Does the vowel still close?'],
+        ['Now "they ordered".', [5, 2], '*Pidieron*: the *ie* closes the vowel too. The *e* becomes an *i*.', 'Which vowel closes now?']
+      ] },
+    { ask: 'I ask you and Pablo.', es: '¿A qué hora sal*isteis* anoche?', who: 'L', o: [
+      ['*Salimos a las diez.*', 'She asks "you all": *-isteis*. You answer "we": *-imos*.', 'Salimos a las diez.'],
+      ['*Salieron a las diez.*', 'That is "they". But you were there!'],
+      ['*Salisteis a las diez.*', 'That is "you all went out". You are in the group.']] },
+    { ask: 'Who ordered the omelette? You did.', es: '¿Quién pidió la tortilla?', who: 'W', o: [
+      ['*Yo pedí la tortilla.*', '*Pedí* has no *ió*. So the *e* is safe.', 'Yo pedí la tortilla.'],
+      ['*Yo pidí la tortilla.*', 'Only *ió* and *ie* close the vowel. *Pedí* has only an *í*.'],
+      ['*Yo pidió la tortilla.*', '*Pidió* is "she" or "he". You need the "I" form.']] },
+    { ask: 'Why is there a *y* in *leyó*?', who: 'V', o: [
+      ['A weak *i* stands between two vowels.', 'There, the *i* becomes a *y*. The same in *oyó*, "she heard".', 'leyó, oyó'],
+      ['The *y* means "and".', 'That is a different word. Here it is only a sound.'],
+      ['*Leer* is a new type of verb.', 'It uses the same ends. Only the letter changes.']] },
+    { sum: [
+      ['Which ends do *comer* and *vivir* share in the past?', 'All of them: *-í, -iste, -ió, -imos, -isteis, -ieron*.'],
+      ['Why *durmió*, and not *dormió*?', 'The *ió* closes the *o* to a *u*.'],
+      ['Why *yo dormí*, with an *o*?', 'There is no *ió*. So the vowel is safe.'],
+      ['*Comemos* or *comimos*: which one is the past?', '*Comimos*. The past has an *i*.']] }
+  ],
+
+  fui: [
+    { scene: [['P', '¿Qué hiciste el sábado?', 'What did you do on Saturday?', 'ask'], ['A', 'Fui a Toledo.', 'I went to Toledo.', 'yes'], ['P', '¿Y cómo fue?', 'And how was it?', 'ask'], ['A', '', '*Fui* is "I went", but *fue* is "it was"? How can that be?', 'ask']] },
+    { class: [
+      ['T', 'Today we meet the rebels. They are the most used verbs in the past, and they do not follow the normal rule. But they are a family, and a family has its own logic.', ['I went → *fui*', 'I did → *hice*', 'I had → *tuve*']],
+      ['T', 'The first one is *fui*. It has two meanings! *Ir*, "to go", and *ser*, "to be", share one preterite: *fui, fuiste, fue, fuimos, fuisteis, fueron*.', ['yo → fui', 'tú → fuiste', 'ella → fue', 'nosotros → fuimos', 'vosotros → fuisteis', 'ellos → fueron']],
+      ['V?', 'That is crazy! How do I know which verb it is?'],
+      ['T', 'Look at the next word. *Fui a Toledo*: there is an *a*, "to". So you went. *Fue un día perfecto*: here you can put the equals sign. So it was.', ['Fui *a* Toledo. | I went to Toledo.', 'Fue *=* un día perfecto. | It was a perfect day.']],
+      ['T?', 'You read *La fiesta fue muy divertida.* What does it say?', ['La fiesta *fue* muy divertida.'], [
+        ['The party was a lot of fun.', 'Yes. There is no *a*, and the party equals "fun". So it is *ser*.'],
+        ['The party went away.', 'Can a party walk? Look for the *a*. It is not there.']], ['+', '= The party was a lot of fun.']],
+      ['T', 'Now the strong family. The start of the verb is new, so learn the "I" form: *tener, tuve*. *Estar, estuve*. *Poder, pude*. *Hacer, hice*. *Venir, vine*.', ['tener → *tuve*', 'estar → *estuve*', 'poder → *pude*', 'hacer → *hice*', 'venir → *vine*']],
+      ['A?', 'Where are the accents? It was *hablé* and *habló*.'],
+      ['T', 'Clap, and you know it. *Hablé*: the beat is at the end. *Tuve*: the beat is at the start! In this family, the start is strong. So the end needs no accent.', [['beat', 'hablé'], ['beat', 'tuve']]],
+      ['T', 'And all the strong verbs share one set of ends: *tuve, tuviste, tuvo, tuvimos, tuvisteis, tuvieron*. Learn it one time, and use it for the full family.', ['yo → tuv*e*', 'tú → tuv*iste*', 'ella → tuv*o*', 'nosotros → tuv*imos*', 'vosotros → tuv*isteis*', 'ellos → tuv*ieron*']],
+      ['T?', '"I could" is *pude*. So how do you say "She could not come"?', ['yo → pud*e*'], [
+        ['*No pudo venir.*', 'Yes. The strong start *pud*, and the short end *o*. No accent.'],
+        ['*No pudió venir.*', '*-ió* is for normal verbs, like *comió*. The strong family has a short end.']], ['yo → pud*e*', 'ella → pud*o*']],
+      ['V?', 'And *hizo*? Why is there a *z*? It is *hice*, with a *c*.'],
+      ['T', 'The ear is the boss again. Before an *o*, the *c* sounds like a "k": *hico*. To keep the soft sound of *hice*, we write a *z*: *hizo*.', ['- hico', 'hi*c*e, hi*z*o']],
+      ['T!', 'Write this down. *Fui* with an *a*: you went. *Fue* without it: it was. A strong start needs no accent. Now you try it.', ['# Write this down', 'fui *a*... → I went', 'fue *=*... → it was', 'a strong start → no accent', 'I tuv*e*, she tuv*o*']]
+    ] },
+    { dial: ['who', ['Verb', ['ir', 'tener', 'hacer']]], at: [0, 0],
+      show: (a, b, set) => { const f = conj(['ir', 'tener', 'hacer'][b], 'pret')[a]; return [b === 2 && a === 2 ? 'hi*zo*' : red(f, ['fu', 'tuv', 'hic'][b]), en6(a, ['went', 'had', 'did'][b], ['went', 'had', 'did'][b], set), ['beat', f]]; },
+      goals: [
+        ['Make "we went".', [3, 0], '*Fuimos*. It is also "we were". The next word shows which one.', 'Take a friend.'],
+        ['Now "she had".', [2, 1], '*Tuvo*. The beat is at the start. So there is no accent.', 'Where is the beat?'],
+        ['Now "she did".', [2, 2], '*Hizo*. The *z* keeps the soft sound before the *o*.', 'Change only the verb. Look at the letters.'],
+        ['Now "they had".', [5, 1], '*Tuvieron*. The old *n* is there again: "they".', 'Leave the group.']
+      ] },
+    { dial: [['The next words', ['a Toledo', 'un día perfecto', 'al cine']]], at: [0],
+      show: a => [`Fue *${['a Toledo', 'un día perfecto', 'al cine'][a]}*.`, ['She went to Toledo.', 'It was a perfect day.', 'She went to the movies.'][a]],
+      goals: [
+        ['Change the meaning. Make "it was".', [1], 'There is no *a*. The equals sign fits. So it is *ser*.', 'Look for the small *a*.'],
+        ['Now somebody goes to a place again.', [2], '*Al* is *a* and *el* together. The *a* is there. So it is *ir*.', 'Which words have an *a* inside?']
+      ] },
+    { ask: 'What did you do yesterday?', es: '¿Qué hic*iste* ayer?', who: 'L', o: [
+      ['*Fui al cine.*', '*Fui* is the "I" form. And *al* shows that you went.', 'Fui al cine.'],
+      ['*Fue al cine.*', '*Fue* is "she" or "he". You speak about yourself.'],
+      ['*Voy al cine.*', 'That is now. *Ayer* is a closed box.']] },
+    { ask: 'Ana told me the truth. How do I say it?', who: 'P', o: [
+      ['*Ana me dijo la verdad.*', '*Decir* is strong: *dije, dijo*. The beat is at the start.', 'Ana me dijo la verdad.'],
+      ['*Ana me dijó la verdad.*', 'Clap it: DI-jo. The beat is at the start. So it needs no accent.'],
+      ['*Ana me dició la verdad.*', '*Decir* is in the strong family. Think of *dije*.']] },
+    { ask: 'I came by metro. And you?', es: '¿Vin*iste* en metro?', who: 'C', o: [
+      ['*Sí, vine en metro.*', '*Venir* is strong: *vine, viniste, vino*.', 'Sí, vine en metro.'],
+      ['*Sí, viniste en metro.*', 'That is "you came". You speak about yourself.'],
+      ['*Sí, vení en metro.*', 'You used the normal rule. But *venir* is a rebel: *vine*.']] },
+    { sum: [
+      ['How do you know if *fue* is "went" or "was"?', 'With an *a*, it is "went". With an equals sign, it is "was".'],
+      ['Why does *tuvo* have no accent?', 'The beat is at the start. Only a beat at the end needs the accent.'],
+      ['Why *hizo*, with a *z*?', 'It keeps the soft sound of *hice* before an *o*.'],
+      ['How do you learn a strong verb?', 'With the "I" form: *tener, tuve*. The ends are always the same.']] }
+  ],
+
+  era: [
+    { scene: [['C', 'De niña, yo vivía en un pueblo.', 'As a child, I lived in a small town.'], ['A', '¿Y cómo era?', 'And what was it like?', 'ask'], ['C', 'Era pequeño. Jugábamos en la calle.', 'It was small. We used to play in the street.', 'yes'], ['A', '', '*Vivía, era, jugábamos.* Another past tense? Why do I need two?', 'wow']] },
+    { class: [
+      ['T', 'You know the preterite: a stop on the line. But a trip is not only stops. Most of the time, the train is on the line. This is the second past tense: the imperfect.', [['rail', 'llovía', []], 'Llovía. | It was raining.']],
+      ['T', 'Close your eyes. Think of your home when you were ten. What did it look like? What did you do each day? You see no start and no end. It is a film, not a photo.', ['a photo → I ate one time', 'a film → I used to eat']],
+      ['T', 'English shows this too. You say "I _used to_ play", or "I _was_ play_ing_". When you can say it like that, Spanish uses the imperfect.', ['I used to play → jug*aba*', 'I was eating → com*ía*']],
+      ['T', 'And the forms? They are the easiest in the language. Verbs with *-ar* take *-aba*: *hablaba, hablabas, hablaba, hablábamos, hablabais, hablaban*.', ['yo → habl*aba*', 'tú → habl*abas*', 'ella → habl*aba*', 'nosotros → habl*ábamos*', 'vosotros → habl*abais*', 'ellos → habl*aban*']],
+      ['T', 'Verbs with *-er* and *-ir* take *-ía*: *comía, vivía, tenía*. Again, one set for two families. No vowel breaks, and no rebels.', ['com*er* → com*ía*', 'viv*ir* → viv*ía*', 'ten*er* → ten*ía*']],
+      ['V?', '"I" and "she" have the same form: *hablaba*. How do people know who it is?'],
+      ['T', 'Here, the word *yo* finally gets a job. When it is not clear, people say it: *Yo leía y ella cocinaba*.', ['*Yo* leía, *ella* cocinaba. | I was reading, she was cooking.']],
+      ['T?', 'As a child, Pablo played on the beach *todos los días*, "every day". Is that one stop, or the line?', ['todos los días | every day'], [
+        ['The line: *jugaba*', 'Yes. Again and again. You cannot count the days.'],
+        ['One stop: *jugó*', 'One stop is one day. But this went on, day after day.']], ['Jug*aba* todos los días. | He used to play every day.']],
+      ['A?', 'And the irregular verbs? How many are there this time?'],
+      ['T!', 'Only three in the full language! *Ser* is *era*. *Ir* is *iba*. *Ver* is *veía*. That is a gift for you.', ['ser → *era*', 'ir → *iba*', 'ver → *veía*']],
+      ['T', 'Use this tense to paint the picture: the time, the weather, the age, the feelings. *Eran las ocho. Llovía. Yo tenía diez años.* You only see the scene.', ['*Eran* las ocho. | the time', '*Llovía*. | the weather', '*Tenía* diez años. | the age']],
+      ['T?', '*Había* is the past of *hay*. You read *Había un perro en la calle.* What does this sentence do?', ['*Había* un perro en la calle.'], [
+        ['It paints the picture.', 'Yes: "There was a dog in the street." The scene is ready. Now a story can start.'],
+        ['It tells a finished action.', 'What did the dog do? Nothing. It is only a part of the picture.']], ['+', '= There was a dog in the street.']],
+      ['T!', 'Write this down. The line, the film, the picture: the imperfect. In our last lecture, we put the two past tenses together. Now you try it.', ['# Write this down', 'the line → imperfect', '-ar → habl*aba*', '-er, -ir → com*ía*', '*era, iba, veía*']]
+    ] },
+    { dial: ['who', ['Verb', ['jugar', 'vivir', 'ser']]], at: [0, 0],
+      show: (a, b, set) => { const f = conj(['jugar', 'vivir', 'ser'][b], 'impf')[a]; return [red(f, ['jug', 'viv', '-'][b]), en6(a, ['used to play', 'used to live', a === 0 ? 'was' : 'were'][b], ['used to play', 'used to live', 'was'][b], set), ['beat', f]]; },
+      goals: [
+        ['Make "we used to play".', [3, 0], '*Jugábamos*. The beat stays on the same *a*. So the long word needs an accent.', 'Look for the accent.'],
+        ['Now "they used to live".', [5, 1], '*Vivían*. An *-ir* verb takes *-ía*, and *n* is "they".', 'Leave the group. Then change the verb.'],
+        ['Now "she was".', [2, 2], '*Era*. "I" and "she" have the same form. So people often add *yo* or *ella*.', 'Tap Emma only.']
+      ] },
+    { dial: [['When', ['one day', 'every summer']]], at: [0],
+      show: a => [['Un día *fui* a la playa.', 'Cada verano *iba* a la playa.'][a], ['One day, I went to the beach.', 'Every summer, I used to go to the beach.'][a], a ? ['rail', 'iba', []] : ['rail', '', [[50, 'fui']]]],
+      goals: [
+        ['Make it a habit: every summer.', [1], 'You cannot count the trips. It is the line: *iba*.', 'What happens to the picture? And to the verb?'],
+        ['Now only one day again.', [0], 'One trip, one stop: *fui*. You can count it.', 'Go back to one trip.']
+      ] },
+    { ask: 'Tell me about your home when you were a child.', es: '¿Cómo *era* tu casa?', who: 'C', o: [
+      ['*Era pequeña, pero bonita.*', 'You paint a picture. So you use the imperfect.', 'Era pequeña, pero bonita.'],
+      ['*Fue pequeña, pero bonita.*', '*Fue* is a stop: it was, and it ended. But you only describe the home.'],
+      ['*Es pequeña, pero bonita.*', 'That is now. Carmen asks about the past.']] },
+    { ask: 'How do I say "I was ten years old"?', who: 'P', o: [
+      ['*Tenía diez años.*', 'The age is a part of the picture. And in Spanish, you _have_ years.', 'Tenía diez años.'],
+      ['*Tuve diez años.*', 'That is a stop: "I turned ten, and it ended". The age is the scene of your story.'],
+      ['*Era diez años.*', 'You are not ten years. You have them: *tener*.']] },
+    { ask: 'Why do people say *yo* more often with this tense?', who: 'V', o: [
+      ['*Yo* and *ella* have the same form.', '*Yo cantaba, ella cantaba.* Only the small word shows the person.', 'Yo cantaba, ella cantaba.'],
+      ['It is more polite.', 'No, it is only to be clear. Compare *yo cantaba* and *ella cantaba*.'],
+      ['*Yo* is necessary in all tenses.', 'Think of *hablo*. The *o* already says "I".']] },
+    { sum: [
+      ['What is the imperfect?', 'The line: it went on, or it happened again and again.'],
+      ['How do you hear it in English?', '"I used to play", "I was playing".'],
+      ['What are the ends?', '*-aba* for *-ar* verbs, and *-ía* for the others.'],
+      ['Which three verbs are irregular?', '*Era, iba, veía*.']] }
+  ],
+
+  dos: [
+    { scene: [['L', '¿Por qué no contestaste anoche?', 'Why did you not answer last night?', 'ask'], ['A', 'Dormía cuando sonó el teléfono.', 'I was asleep when the phone rang.', 'bored'], ['L', '¡Eran las nueve!', 'It was nine o’clock!', 'wow'], ['A', '', '*Dormía, sonó, eran.* Two past tenses together! How do I choose?', 'ask']] },
+    { class: [
+      ['T', 'This is our last lecture, and it is the most beautiful one. You know the stop, and you know the line. Today we put them together, and you can tell a story.', [['rail', 'dormía', [[60, 'sonó']]], 'Dormía cuando sonó el teléfono. | I was asleep when the phone rang.']],
+      ['T', 'Look at the picture. *Dormía* is the line. It was there already, and it went on. *Sonó* is the stop. It cuts into the line. Two tenses, because there are two jobs.', ['+', 'dorm*ía* → the line', 'son*ó* → the stop']],
+      ['V?', 'So I do not look at the verb. I look at its job in the story?'],
+      ['T!', 'Exactly! Ask two questions. "What was it like?" That is the line. "What happened?" That is a stop. With these two questions, you can always choose.', ['What was it like? → *imperfect*', 'What happened? → *preterite*']],
+      ['T?', 'Try it. *Llovía y hacía frío.* "It was raining, and it was cold." Which question does this sentence answer?', ['Llovía y hacía frío.'], [
+        ['What was it like?', 'Yes. It is only the picture. Nothing happened yet.'],
+        ['What happened?', 'Who did something? Nobody. You only see the weather.']], ['Llov*ía* y hac*ía* frío. | What was it like?']],
+      ['T', 'And now the action comes: *De repente, Ana abrió la puerta y entró.* "Suddenly, Ana opened the door and came in." Stop, and stop. Each stop moves the story.', [['rail', 'llovía', [[36, 'abrió'], [72, 'entró']]], 'De repente, Ana *abrió* y *entró*.']],
+      ['T', 'So a story works like a film. First, the imperfect shows the place, the time and the weather. Then the preterite makes things happen.', ['the scene → *Llovía. Eran las ocho.*', 'the action → *Ana entró.*']],
+      ['A?', 'Can one verb be in both tenses?'],
+      ['T', 'Yes, and then the story changes! *Cuando llegué, Ana cocinaba*: she was cooking already. *Cuando llegué, Ana cocinó*: I arrived, and _then_ she cooked.', ['Cuando llegué, Ana cocin*aba*. | She was cooking already.', 'Cuando llegué, Ana cocin*ó*. | I arrived. Then she cooked.']],
+      ['T?', '"As a child, I used to go to the beach every summer." Which verb do you need?', undefined, [
+        ['*Iba a la playa cada verano.*', 'Yes. Again and again: the line.'],
+        ['*Fui a la playa cada verano.*', '*Fui* is one trip. But this was a habit, summer after summer.']], ['*Iba* cada verano. | a habit', '*Fui* el verano pasado. | one trip']],
+      ['V?', 'And if it was long? "I lived in Paris for ten years." Ten years is a long line!'],
+      ['T', 'Ah, the famous trap! We say *Viví diez años en París*, with the preterite. You count the time from start to end. So the box is closed. Long is not important. Closed is important.', ['*Viví* diez años en París. | closed: ten years', '*Vivía* en París. | open: we see no end']],
+      ['T?', 'The last question. "It was ten when Pablo arrived." *Eran las diez cuando Pablo…*', ['Eran las diez cuando Pablo...'], [
+        ['*…llegó.*', 'Yes! The time is the picture, and Pablo is the stop. You can tell a story now.'],
+        ['*…llegaba.*', 'What happened? Pablo arrived. First he was not there, and then he was. That is a stop.']], ['Er*an* las diez cuando Pablo lleg*ó*.']],
+      ['T!', 'Write this down. "What was it like?" "What happened?" Two questions, two tenses. I am proud of you, class. Now it is your turn, one last time.', ['# Write this down', 'What was it like? → *-aba, -ía*', 'What happened? → *-é, -ó*', 'I count the time → closed, *-é, -ó*']]
+    ] },
+    { dial: [['Ana', ['cocinaba', 'cocinó']]], at: [1],
+      show: a => [`Cuando llegué, Ana *${a ? 'cocinó' : 'cocinaba'}*.`, a ? 'When I arrived, Ana cooked. (First I came, then she cooked.)' : 'When I arrived, Ana was cooking.', a ? ['rail', '', [[30, 'llegué'], [70, 'cocinó']]] : ['rail', 'cocinaba', [[62, 'llegué']]]],
+      goals: [
+        ['You open the door, and the food smells good already. Tell that story.', [0], 'She was cooking before you came. The line was already there.', 'When did Ana start?'],
+        ['Now Ana waits for you. You arrive, and then she cooks.', [1], 'Two stops, one after the other: *llegué*, *cocinó*.', 'What happened first? And then?']
+      ] },
+    { dial: [['When', ['ayer', 'cada verano', 'una vez', 'antes']]], at: [0],
+      show: a => { const line = a % 2; return [`${['Ayer', 'Cada verano', 'Una vez', 'Antes'][a]} *${line ? 'iba' : 'fui'}* al cine.`, ['Yesterday, I went to the movies.', 'Every summer, I used to go to the movies.', 'One time, I went to the movies.', 'Before, I used to go to the movies.'][a], line ? ['rail', 'iba', []] : ['rail', '', [[50, 'fui']]]]; },
+      goals: [
+        ['Find a word that makes a habit.', a => a % 2 === 1, 'You cannot count how many times. So it is the line: *iba*.', 'Try the words, and look at the picture.'],
+        ['Now find a word that makes one stop.', a => a % 2 === 0, 'One time, and it is finished: *fui*.', 'Which words close the box?']
+      ] },
+    { ask: 'The phone rang and rang! You did not answer. Why?', who: 'L', o: [
+      ['*Porque dormía.*', 'You were in the middle of it when the phone rang. That is the line.', 'Porque dormía.'],
+      ['*Porque dormí.*', 'That is a closed action: "I slept, and I finished". But the phone rang in the middle.'],
+      ['*Porque duermo.*', 'That is now. You are awake, and you talk to me!']] },
+    { ask: 'I was at home for three hours yesterday. *Estuve* or *estaba*?', who: 'P', o: [
+      ['*Estuve tres horas en casa.*', 'You count the time: three hours. The box is closed.', 'Estuve tres horas en casa.'],
+      ['*Estaba tres horas en casa.*', 'When you count the time, you see the start and the end. So the box is closed.']] },
+    { ask: 'I was young, and I danced every night. Which verb do I use?', who: 'C', o: [
+      ['*Bailaba todas las noches.*', 'Night after night: it is the line.', 'Bailaba todas las noches.'],
+      ['*Bailé todas las noches.*', 'That is one closed time, like one week of parties. Carmen speaks about her life at that time.'],
+      ['*Bailo todas las noches.*', 'That is now. Carmen smiles: "I still can!"']] },
+    { sum: [
+      ['Which two questions help you to choose?', '"What was it like?" is the imperfect. "What happened?" is the preterite.'],
+      ['Why *dormía cuando sonó*?', 'Sleeping is the line. The phone is the stop.'],
+      ['Why *viví diez años en París*?', 'You count the time. So the box is closed.'],
+      ['How do you start a story?', 'You paint the picture with the imperfect: *Eran las ocho y llovía*.']] }
+  ]
+});
 /* What makes a lesson stay in the memory: one trick for each station, a hook for each difficult word, a story, and one personal question. */
 const TRICK = { // [headline, text, picture]
   hola: ['Adiós = a Dios', '"A Dios" means "to God". Goodbye comes from "God be with you". It is the same idea in the two languages.'],
@@ -911,4 +1944,4 @@ const { conj, slips } = (() => {
   };
 })();
 
-if (typeof module !== 'undefined') module.exports = { UNITS, COURSE, VERBS, TENSES, PERSONS, conj, slips, TRICK, HOOK, TALE, STORY, YOU };
+if (typeof module !== 'undefined') module.exports = { UNITS, COURSE, WHY, VERBS, TENSES, PERSONS, conj, slips, TRICK, HOOK, TALE, STORY, YOU };
