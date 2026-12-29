@@ -5,8 +5,10 @@ A Spanish course that is a game. Twenty metro stations are twenty micro lessons,
 ## Put the app on your iPhone
 
 1. Open <https://sk2222225555.github.io/proxima-estacion/> in Safari.
-2. Tap **Share**, scroll down, then tap **Add to Home Screen**. On a newer iPhone, Share is in the ··· menu. Keep **Open as Web App** on.
-3. Open the app from its icon one time with internet. After that, it works without internet.
+2. Tap the three lines next to the web address, then tap **Share**. On an older iPhone, Share is in the ··· menu or at the bottom.
+3. Scroll down or tap **View More**. Then tap **Add to Home Screen**.
+4. If you see **Open as Web App**, keep it on. Tap **Add**.
+5. Open the app from its icon one time with internet. After that, it works without internet.
 
 Play from the icon, because the icon keeps its own progress. The progress is only on that phone. To move it to a different device, open **Your plan**, then **Save or move your progress**.
 

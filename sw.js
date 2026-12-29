@@ -1,6 +1,6 @@
 // This file makes the app work without internet. It saves all the files at the first visit, and then the app uses the saved files.
 // If you change a file of the app, change this version name too. Then phones get the new files.
-const VERSION = 'proxima-2eeca802';
+const VERSION = 'proxima-084c1495';
 const FILES = ['./', 'app.css', 'app.js', 'course.js', 'fonts/fonts.css', 'fonts/figtree-400.woff2', 'fonts/figtree-600.woff2', 'fonts/gabarito-700.woff2', 'icons/180.png', 'icons/192.png', 'icons/512.png', 'icons/512-mask.png', 'manifest.webmanifest'];
 
 addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));

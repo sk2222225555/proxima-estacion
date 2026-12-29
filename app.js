@@ -84,7 +84,10 @@ const ios = 'standalone' in navigator;
 let saved = !!navigator.serviceWorker?.controller; // all the files are on this phone
 let canInstall = false, offer = null; // Android and computers can show an install button
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; canInstall = true; const b = $('#install'); if (b) b.hidden = false; });
-const tip = () => ios && !alone ? '<p class="tip"><b>Put this app on your phone</b>In Safari, tap Share, scroll down, then tap Add to Home Screen. On a newer iPhone, Share is in the ··· menu. Open the new icon one time with internet. Always play there, because the icon keeps its own progress.</p>'
+const safariV = +(/Version\/(\d+)/.exec(navigator.userAgent)?.[1] || 0), ink = t => `<span style="color:var(--ink);font-weight:600">${t}</span>`;
+const menuIcon = '<svg role="img" aria-label="the three lines" viewBox="0 0 20 20" width="19" height="19" style="vertical-align:-3px;color:var(--ink)"><path d="M2 5h16M2 10h16M2 15h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>';
+const findShare = safariV > 26 ? `Tap ${menuIcon} next to the web address, then tap ${ink('Share')}.` : safariV > 25 ? `Tap ${ink('···')} next to the web address, then tap ${ink('Share')}.` : `Tap the ${ink('Share')} button.`; // Apple moved Share in version 26, and again in version 27
+const tip = () => ios && !alone ? `<div class="tip"><b>Put this app on your phone</b><ol style="list-style:decimal;padding-left:1.3em;margin:4px 0 8px"><li>${findShare}</li><li>Scroll down or tap ${ink('View More')}. Then tap ${ink('Add to Home Screen')}.</li><li>If you see ${ink('Open as Web App')}, keep it on. Tap ${ink('Add')}.</li><li>Open the new icon one time with internet.</li></ol>Always play from the icon, because it keeps its own progress.</div>`
   : alone && !total() ? `<p class="tip">${saved ? 'The app is on your phone. It works without internet now.' : 'Keep your internet on for some seconds. The app saves its files.'}</p>` : '';
 const note = () => [
   [S.prefs.flight ? '' : 'Set your flight date. Then the app counts the days to Madrid.', ios ? 'For a daily reminder, tell Siri: "Remind me every day at 9 PM to take the last train."' : ''].filter(Boolean).join(' '),
@@ -208,7 +211,8 @@ const stop = (attr, name, what, part, cls) => `<li class="${cls}"><button class=
 // The day is a small line: first train (cards from the days before), the stations, last train (questions about today)
 const TRAIN = { get first() { return plan().length ? 15 : 25; }, last: 10 }; // more review when all the stations are complete
 const now = () => {
-  const t = today(), c = plan()[0], n = doneToday().length, w = waiting().length, late = new Date().getHours() > 20;
+  const t = today(), c = plan()[0], n = doneToday().length, w = waiting().length, answered = Math.max(0, ...Object.values(S.cards).map(x => x.u || 0));
+  const late = new Date().getHours() > 20 && Date.now() - answered > 27e5; // back in the evening after a pause of 45 minutes: the last train comes first
   const st = { s: c?.name, p: c?.topic, b: c && doneN(c.id) ? 'Continue' : 'Start', f: () => play(c.id), n: `Next: ${c?.topic}`, go: () => go(c.id) };
   if (w && !S.first[t]) return { sup: 'Próxima salida', s: 'Primer tren', p: `First train: ${many(Math.min(TRAIN.first, w), 'question')} from the days before`, b: 'Start', f: first, n: 'Take the first train' };
   if (c && n < S.prefs.pace && !(late && n && !S.last[t])) return st;
